@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>分析记录 - Boss直聘AI求职助手</title>
+        <style>
+            :root {
+                --color-primary: #8b5cf6;
+                --color-primary-light: #a78bfa;
+                --color-primary-dark: #6d28d9;
+                --color-success: #10b981;
+                --color-warning: #f59e0b;
+                --color-error: #ef4444;
+                --color-info: #3b82f6;
+                --text-primary: #1e293b;
+                --text-secondary: #475569;
+                --text-muted: #94a3b8;
+                --border: #e2e8f0;
+                --bg: #f8fafc;
+                --bg-card: #ffffff;
+                --bg-elevated: #f1f5f9;
+                --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+                --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+            }
+
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+            body {
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+                background: var(--bg);
+                color: var(--text-primary);
+                line-height: 1.5;
+            }
+
+            /* Header */
+            .header {
+                background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+                color: #fff;
+                padding: 20px 24px;
+            }
+            .header h1 {
+                font-size: 20px;
+                font-weight: 700;
+            }
+            .header p {
+                font-size: 12px;
+                opacity: 0.85;
+                margin-top: 4px;
+            }
+
+            /* Stats */
+            .stats {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+                gap: 12px;
+                padding: 16px 24px;
+                background: var(--bg-card);
+                border-bottom: 1px solid var(--border);
+            }
+            .stat-card {
+                padding: 12px;
+                border-radius: 10px;
+                background: var(--bg-elevated);
+            }
+            .stat-card .label {
+                font-size: 11px;
+                color: var(--text-muted);
+                font-weight: 500;
+            }
+            .stat-card .value {
+                font-size: 22px;
+                font-weight: 700;
+                margin-top: 2px;
+            }
+            .stat-card .value.purple {
+                color: var(--color-primary);
+            }
+            .stat-card .value.blue {
+                color: var(--color-info);
+            }
+            .stat-card .value.green {
+                color: var(--color-success);
+            }
+            .stat-card .value.yellow {
+                color: var(--color-warning);
+            }
+
+            /* Toolbar */
+            .toolbar {
+                display: flex;
+                gap: 8px;
+                padding: 12px 24px;
+                background: var(--bg-card);
+                border-bottom: 1px solid var(--border);
+                flex-wrap: wrap;
+                align-items: center;
+            }
+            .toolbar input {
+                flex: 1;
+                min-width: 200px;
+                padding: 8px 12px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                font-size: 13px;
+                outline: none;
+                transition: border-color 0.2s;
+            }
+            .toolbar input:focus {
+                border-color: var(--color-primary);
+                box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.15);
+            }
+            .toolbar select {
+                padding: 8px 12px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                font-size: 13px;
+                outline: none;
+                background: #fff;
+            }
+            .toolbar button {
+                padding: 8px 16px;
+                border: none;
+                border-radius: 8px;
+                font-size: 13px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: opacity 0.2s;
+            }
+            .toolbar button:hover {
+                opacity: 0.85;
+            }
+            .btn-primary {
+                background: var(--color-primary);
+                color: #fff;
+            }
+            .btn-outline {
+                background: var(--bg-elevated);
+                color: var(--text-secondary);
+            }
+
+            /* Table */
+            .table-wrap {
+                padding: 0 24px 24px;
+                overflow-x: auto;
+            }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                background: var(--bg-card);
+                border-radius: 12px;
+                overflow: hidden;
+                box-shadow: var(--shadow-sm);
+            }
+            thead {
+                background: var(--bg-elevated);
+            }
+            th {
+                padding: 10px 12px;
+                text-align: left;
+                font-size: 11px;
+                font-weight: 600;
+                color: var(--text-muted);
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+                white-space: nowrap;
+                border-bottom: 1px solid var(--border);
+            }
+            td {
+                padding: 10px 12px;
+                font-size: 13px;
+                border-bottom: 1px solid var(--border);
+                vertical-align: top;
+            }
+            tr:last-child td {
+                border-bottom: none;
+            }
+            tr:hover td {
+                background: rgba(139, 92, 246, 0.03);
+            }
+
+            /* Status badge */
+            .badge {
+                display: inline-block;
+                padding: 2px 8px;
+                border-radius: 10px;
+                font-size: 11px;
+                font-weight: 600;
+            }
+            .badge-analyzed {
+                background: #ede9fe;
+                color: #6d28d9;
+            }
+            .badge-pending {
+                background: #f1f5f9;
+                color: #475569;
+            }
+            .badge-chatting {
+                background: #dbeafe;
+                color: #1d4ed8;
+            }
+            .badge-interviewed {
+                background: #fef3c7;
+                color: #92400e;
+            }
+            .badge-offered {
+                background: #d1fae5;
+                color: #065f46;
+            }
+            .badge-rejected {
+                background: #fee2e2;
+                color: #991b1b;
+            }
+
+            /* Score */
+            .score {
+                font-weight: 700;
+                font-size: 12px;
+            }
+            .score-high {
+                color: var(--color-success);
+            }
+            .score-mid {
+                color: var(--color-warning);
+            }
+            .score-low {
+                color: var(--color-error);
+            }
+
+            /* Editable */
+            .editable {
+                cursor: text;
+                padding: 2px 4px;
+                border-radius: 4px;
+                border: 1px solid transparent;
+                transition: border-color 0.2s;
+                min-height: 20px;
+            }
+            .editable:hover {
+                border-color: var(--border);
+            }
+            .editable:focus {
+                border-color: var(--color-primary);
+                outline: none;
+                background: #fff;
+            }
+
+            /* Detail row */
+            .detail-row td {
+                padding: 0;
+            }
+            .detail-content {
+                padding: 12px 16px;
+                background: var(--bg-elevated);
+                font-size: 12px;
+                line-height: 1.6;
+            }
+            .detail-content h4 {
+                font-size: 11px;
+                color: var(--text-muted);
+                font-weight: 600;
+                margin-bottom: 4px;
+                text-transform: uppercase;
+            }
+            .detail-content .section {
+                margin-bottom: 10px;
+            }
+            .detail-content .section:last-child {
+                margin-bottom: 0;
+            }
+            .tag {
+                display: inline-block;
+                padding: 1px 6px;
+                border-radius: 4px;
+                font-size: 11px;
+                margin: 1px 2px;
+            }
+            .tag-red {
+                background: rgba(239, 68, 68, 0.1);
+                color: var(--color-error);
+            }
+            .tag-orange {
+                background: rgba(245, 158, 11, 0.1);
+                color: var(--color-warning);
+            }
+            .tag-purple {
+                background: rgba(139, 92, 246, 0.1);
+                color: var(--color-primary);
+            }
+
+            /* Empty */
+            .empty {
+                text-align: center;
+                padding: 60px 20px;
+                color: var(--text-muted);
+            }
+            .empty svg {
+                width: 48px;
+                height: 48px;
+                margin-bottom: 12px;
+                opacity: 0.4;
+            }
+            .empty p {
+                font-size: 14px;
+            }
+
+            /* Toast */
+            .toast {
+                position: fixed;
+                bottom: 20px;
+                left: 50%;
+                transform: translateX(-50%);
+                padding: 10px 20px;
+                border-radius: 10px;
+                font-size: 13px;
+                font-weight: 500;
+                color: #fff;
+                background: var(--text-primary);
+                box-shadow: var(--shadow-md);
+                z-index: 1000;
+                opacity: 0;
+                transition: opacity 0.3s;
+                pointer-events: none;
+            }
+            .toast.show {
+                opacity: 1;
+            }
+
+            /* Responsive */
+            @media (max-width: 768px) {
+                .stats {
+                    grid-template-columns: repeat(2, 1fr);
+                }
+                .toolbar {
+                    flex-direction: column;
+                }
+                .toolbar input {
+                    min-width: auto;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="header">
+            <h1>分析记录</h1>
+            <p>Boss直聘AI求职助手 · 数据保存在本地浏览器</p>
+        </div>
+
+        <div class="stats" id="stats"></div>
+
+        <div class="toolbar">
+            <input type="text" id="search" placeholder="搜索岗位/公司..." aria-label="搜索" />
+            <select id="status-filter" aria-label="状态筛选">
+                <option value="all">全部状态</option>
+                <option value="analyzed">已分析</option>
+                <option value="pending">待沟通</option>
+                <option value="chatting">沟通中</option>
+                <option value="interviewed">已面试</option>
+                <option value="offered">已获Offer</option>
+                <option value="rejected">已结束</option>
+            </select>
+            <select id="score-filter" aria-label="评分筛选">
+                <option value="all">全部评分</option>
+                <option value="high">≥80%</option>
+                <option value="mid">60-80%</option>
+                <option value="low">&lt;60%</option>
+            </select>
+            <button class="btn-primary" id="btn-export">导出 CSV</button>
+        </div>
+
+        <div class="table-wrap">
+            <table id="records-table">
+                <thead>
+                    <tr>
+                        <th style="width: 30px">#</th>
+                        <th>岗位</th>
+                        <th>公司</th>
+                        <th>薪资</th>
+                        <th>匹配度</th>
+                        <th>评级</th>
+                        <th>状态</th>
+                        <th>自荐语</th>
+                        <th>分析时间</th>
+                        <th style="width: 60px">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody"></tbody>
+            </table>
+            <div class="empty" id="empty" style="display: none">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+                <p>暂无分析记录</p>
+            </div>
+        </div>
+
+        <div class="toast" id="toast"></div>
+
+        <script type="module" src="records-page.js"></script>
+    </body>
+</html>

@@ -1,0 +1,12 @@
+node_modules
+dist
+.vite
+test-results
+playwright-report
+tests/e2e/reports
+.aicoding/skills-research
+package-lock.json
+**/*.min.js
+**/*.min.css
+**/lib/**
+**/pdfjs/**

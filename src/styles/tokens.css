@@ -1,0 +1,228 @@
+/* ============================================================
+ *  Design Tokens  ——  V2.0 + boss-extension-ui skill 兼容
+ *
+ *  设计哲学：紫渐变 · Bento · 玻璃
+ *  仅放设计变量，不放规则。修改主题改这里即可。
+ *
+ *  命名策略（2026-06-11 FEATURE-001 升级）：
+ *  - 保留 V2.0 原始命名（--primary-color / --text-primary 等）以兼容现有大量 CSS
+ *  - 同时提供 boss-extension-ui skill 标准命名（--color-primary / --color-text-primary 等）作为别名
+ *  - 新代码应优先使用 skill 标准命名
+ *  - 下次大版本（V3.0）可统一重命名为 skill 标准
+ *
+ *  对照关系：
+ *    V2.0 命名              →  skill 标准命名
+ *    --primary-color         →  --color-primary
+ *    --accent-color          →  --color-accent
+ *    --success-color         →  --color-success
+ *    --warning-color         →  --color-warning
+ *    --error-color           →  --color-error
+ *    --text-primary          →  --color-text-primary
+ *    --text-secondary        →  --color-text-secondary
+ *    --text-muted            →  --color-text-muted
+ *    --border                →  --color-border
+ * ============================================================ */
+
+:root {
+    /* ==================== 渐变与背景 ==================== */
+    --bg-page: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 50%, #e0e7ff 100%);
+    --color-bg-base: #ffffff; /* skill 标准（新增，纯白备用于卡片） */
+    --color-bg-elevated: #f9fafb;
+    --color-bg-subtle: #f3f4f6;
+    --primary-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    --primary-gradient-soft: linear-gradient(135deg, #c4b5fd 0%, #ddd6fe 100%);
+
+    /* ==================== 主题渐变（V1.3 P0-2 新增 · 全面 UI 优化）
+     命名规则：
+       --gradient-<theme>           = 实色渐变（按钮/徽章/强背景）
+       --gradient-<theme>-soft      = 背景渐变（卡片底色，淡色）
+       --gradient-text-<theme>      = 渐变文字专用（用 background-clip）
+  ==================== */
+    /* 主品牌（紫主色） */
+    --gradient-primary: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    --gradient-primary-soft: linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%);
+    --gradient-text-primary: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+
+    /* 紫（蓝紫） */
+    --gradient-violet: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+    --gradient-violet-soft: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
+
+    /* 靛（蓝紫蓝） */
+    --gradient-indigo: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+    --gradient-indigo-soft: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+
+    /* 紫粉（AI 整理版） */
+    --gradient-purple-soft: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%);
+
+    /* 蓝（信息色 / 列表批量） */
+    --gradient-blue: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    --gradient-blue-soft: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+
+    /* 绿（成功 / 待补足 / 已获 Offer） */
+    --gradient-emerald: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    --gradient-emerald-soft: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+    --gradient-text-emerald: linear-gradient(135deg, #10b981 0%, #059669 100%);
+
+    /* 红（技能不足 / 错误） */
+    --gradient-red: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    --gradient-red-soft: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+    --gradient-text-red: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+
+    /* 橙（自荐语 / 复制按钮） */
+    --gradient-orange: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+    --gradient-orange-soft: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+    --gradient-text-orange: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+
+    /* 琥珀（面试准备） */
+    --gradient-amber: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    --gradient-amber-soft: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+    --gradient-text-amber: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+
+    /* 黄金徽章（便利贴 / 评分按钮） */
+    --gradient-yellow-pill: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    /* 红淡徽章（技能不足徽章） */
+    --gradient-red-pill: linear-gradient(135deg, #fecaca 0%, #fca5a5 100%);
+    /* 琥珀深徽章（面试准备徽章） */
+    --gradient-amber-pill: linear-gradient(135deg, #fde68a 0%, #fcd34d 100%);
+    /* 紫更淡徽章（2 步搞定） */
+    --gradient-violet-pill: linear-gradient(135deg, #ddd6fe 0%, #c4b5fd 100%);
+
+    /* 灰（调试区） */
+    --gradient-slate: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+
+    /* ==================== 玻璃质感 ==================== */
+    --glass-bg: rgba(255, 255, 255, 0.72);
+    --glass-bg-hover: rgba(255, 255, 255, 0.88);
+    --glass-bg-strong: rgba(255, 255, 255, 0.95);
+
+    /* ==================== 文字阴影（用于渐变文字 · V1.3 P0-2 新增）==================== */
+    --shadow-text-purple: 0 1px 2px rgba(139, 92, 246, 0.15);
+    --shadow-text-orange: 0 1px 2px rgba(249, 115, 22, 0.15);
+
+    /* ==================== 文字（V2.0 命名 + skill 命名）==================== */
+    --text-primary: #1e293b;
+    --color-text-primary: var(--text-primary);
+    --color-text-inverse: #ffffff;
+
+    --text-secondary: #475569;
+    --color-text-secondary: var(--text-secondary);
+
+    --text-muted: #64748b;
+    --color-text-muted: var(--text-muted);
+
+    /* ==================== 边框 ==================== */
+    --border: rgba(226, 232, 240, 0.8);
+    --color-border: var(--border);
+    --color-border-strong: #d1d5db;
+
+    /* ==================== 主题色（V2.0 命名 + skill 命名）==================== */
+    --primary-color: #8b5cf6;
+    --color-primary: var(--primary-color);
+    --color-primary-hover: #7c3aed;
+    --color-primary-light: #818cf8;
+
+    --primary-dark: #7c3aed;
+
+    --accent-color: #6d28d9;
+    --color-accent: var(--accent-color);
+
+    --success-color: #10b981;
+    --color-success: var(--success-color);
+    --color-success-subtle: #d1fae5;
+
+    --warning-color: #f59e0b;
+    --color-warning: var(--warning-color);
+    --color-warning-subtle: #fef3c7;
+
+    --error-color: #ef4444;
+    --color-error: var(--error-color);
+    --color-error-subtle: #fee2e2;
+
+    --color-info: #3b82f6;
+    --color-info-subtle: #dbeafe;
+
+    /* ==================== 项目特定语义色（skill 标准）==================== */
+    /* 技能差距（红色） */
+    --color-skill-gap-bg: #fef2f2;
+    --color-skill-gap-border: #fecaca;
+    --color-skill-gap-text: #b91c1c;
+    /* 面试准备（橙色） */
+    --color-prep-bg: #fff7ed;
+    --color-prep-border: #fed7aa;
+    --color-prep-text: #c2410c;
+
+    /* ==================== 焦点环（Accessibility 必需）==================== */
+    --color-focus-ring: #6366f1;
+
+    /* ==================== Spacing Scale（4px 基数，skill 标准，新增）==================== */
+    --space-1: 0.25rem; /* 4px */
+    --space-2: 0.5rem; /* 8px */
+    --space-3: 0.75rem; /* 12px */
+    --space-4: 1rem; /* 16px */
+    --space-5: 1.25rem; /* 20px */
+    --space-6: 1.5rem; /* 24px */
+    --space-8: 2rem; /* 32px */
+
+    /* ==================== 圆角 ==================== */
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 18px; /* V2.0 保持 18px（已被组件使用） */
+    --radius-2xl: 24px; /* V2.0 扩展 */
+    --radius-full: 9999px;
+
+    /* ==================== 阴影（统一带紫调）==================== */
+    --shadow-sm: 0 2px 8px 0 rgba(139, 92, 246, 0.08);
+    --shadow-md: 0 8px 24px 0 rgba(139, 92, 246, 0.12);
+    --shadow-lg: 0 16px 40px 0 rgba(139, 92, 246, 0.18);
+    --shadow-xl: 0 20px 50px 0 rgba(139, 92, 246, 0.25);
+
+    /* ==================== 排版（skill 标准，新增）==================== */
+    --text-xs: 0.75rem; /* 12px */
+    --text-sm: 0.875rem; /* 14px */
+    --text-base: 1rem; /* 16px */
+    --text-lg: 1.125rem; /* 18px */
+    --text-xl: 1.25rem; /* 20px */
+    --text-2xl: 1.5rem; /* 24px */
+
+    /* ==================== Z-index 分层 ==================== */
+    --z-base: 1;
+    --z-sticky: 10;
+    --z-tab: 40;
+    --z-header: 50;
+    --z-modal: 100;
+    --z-toast: 9999;
+    --z-banner: 10000;
+
+    /* ==================== 动效（V1.3 P0-2 新增）==================== */
+    --duration-fast: 150ms;
+    --duration-base: 200ms;
+    --duration-normal: 300ms;
+    --duration-slow: 500ms;
+    --ease-default: cubic-bezier(0.4, 0, 0.2, 1);
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --ease-out: cubic-bezier(0, 0, 0.2, 1);
+    --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ============================================================
+ *  Dark Mode（预留，Phase 3 启用）
+ * ============================================================ */
+:root[data-theme='dark'] {
+    --bg-page: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%);
+    --glass-bg: rgba(30, 41, 59, 0.72);
+    --glass-bg-hover: rgba(30, 41, 59, 0.88);
+    --glass-bg-strong: rgba(15, 23, 42, 0.95);
+    --text-primary: #f1f5f9;
+    --color-text-primary: var(--text-primary);
+    --text-secondary: #cbd5e1;
+    --color-text-secondary: var(--text-secondary);
+    --text-muted: #94a3b8;
+    --color-text-muted: var(--text-muted);
+    --border: rgba(71, 85, 105, 0.6);
+    --color-border: var(--border);
+    --primary-color: #a78bfa;
+    --color-primary: var(--primary-color);
+    --accent-color: #c4b5fd;
+    --color-accent: var(--accent-color);
+}

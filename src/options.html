@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>后台管理 · Boss直聘AI求职助手</title>
+        <link rel="stylesheet" href="styles/tokens.css" />
+        <link rel="stylesheet" href="styles/base.css" />
+        <link rel="stylesheet" href="styles/components.css" />
+    </head>
+    <body>
+        <div class="options-container">
+            <!-- Header -->
+            <div class="options-header">
+                <div class="header-icon">
+                    <svg
+                        width="40"
+                        height="40"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="white"
+                        stroke-width="2"
+                    >
+                        <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                        <path d="M2 17l10 5 10-5"></path>
+                        <path d="M2 12l10 5 10-5"></path>
+                    </svg>
+                </div>
+                <h1>AI求职助手</h1>
+                <p>配置您的智能求职伙伴</p>
+            </div>
+
+            <!-- Steps Indicator (Bento 风格) -->
+            <div class="options-steps">
+                <div class="step-card" data-step="1">
+                    <div class="step-num">1</div>
+                    <div class="step-body">
+                        <div class="step-name">API 设置</div>
+                        <div class="step-state" data-state="api">未配置</div>
+                    </div>
+                    <div class="step-check hidden">✓</div>
+                </div>
+                <div class="step-card" data-step="2">
+                    <div class="step-num">2</div>
+                    <div class="step-body">
+                        <div class="step-name">简历配置</div>
+                        <div class="step-state" data-state="resume">未配置</div>
+                    </div>
+                    <div class="step-check hidden">✓</div>
+                </div>
+                <div class="step-card" data-step="3">
+                    <div class="step-num">3</div>
+                    <div class="step-body">
+                        <div class="step-name">开始使用</div>
+                        <div class="step-state" data-state="ready">未就绪</div>
+                    </div>
+                    <div class="step-check hidden">✓</div>
+                </div>
+            </div>
+
+            <!-- 调试控制台（折叠） -->
+            <details class="debug-console" id="debug-console">
+                <summary>
+                    <span class="dc-title">🛠 调试控制台</span>
+                    <span class="dc-hint">查看所有 chrome.runtime 通信、报错日志、版本信息</span>
+                </summary>
+                <div class="dc-toolbar">
+                    <button id="dc-refresh" class="dc-btn">刷新</button>
+                    <button id="dc-clear" class="dc-btn">清空</button>
+                    <button id="dc-copy" class="dc-btn">复制全部</button>
+                    <button
+                        id="dc-download-log"
+                        class="dc-btn dc-btn-primary"
+                        title="下载完整 .log 文件（包含 background / content / sidepanel 三端的全部错误和请求轨迹）"
+                    >
+                        <svg
+                            width="13"
+                            height="13"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            style="display: inline-block; vertical-align: -2px; margin-right: 3px"
+                        >
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="7 10 12 15 17 10" />
+                            <line x1="12" y1="15" x2="12" y2="3" /></svg
+                        >下载日志文件
+                    </button>
+                    <span class="dc-log-meta" id="dc-log-meta">日志：0 条</span>
+                    <label class="dc-toggle">
+                        <input type="checkbox" id="dc-auto-scroll" checked /> 自动滚动
+                    </label>
+                </div>
+                <div class="dc-meta" id="dc-meta">加载中...</div>
+                <pre id="dc-log" class="dc-log"></pre>
+            </details>
+
+            <!-- V1.3 P0-2 后台管理 banner（T1.14）—— 与侧边栏「快速设置」Tab 区分 -->
+            <div
+                class="card p-4 mb-4"
+                style="
+                    background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+                    color: #fff;
+                    border: 1px solid #475569;
+                "
+                role="region"
+                aria-label="后台管理说明"
+            >
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <h2
+                            class="text-base font-bold flex items-center gap-1.5"
+                            style="color: #fff"
+                        >
+                            <svg
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"
+                                /></svg
+                            >后台管理 · 高级配置
+                        </h2>
+                        <p class="text-xs mt-1" style="color: #cbd5e1">
+                            这是深度管理页：API Key · 简历库 · 提示词模板 · 评分记录。<br />
+                            日常使用请回到侧边栏 <b style="color: #fff">「快速设置」</b> Tab。
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        class="btn-secondary shrink-0 whitespace-nowrap"
+                        style="
+                            background: rgba(255, 255, 255, 0.12);
+                            color: #fff;
+                            border: 1px solid rgba(255, 255, 255, 0.25);
+                            padding: 8px 14px;
+                        "
+                        onclick="window.close()"
+                    >
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            style="display: inline-block; vertical-align: -2px; margin-right: 4px"
+                        >
+                            <line x1="18" y1="6" x2="6" y2="18" />
+                            <line x1="6" y1="6" x2="18" y2="18" /></svg
+                        >关闭
+                    </button>
+                </div>
+            </div>
+
+            <!-- API Settings -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <svg
+                            width="22"
+                            height="22"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="#667eea"
+                            stroke-width="2"
+                        >
+                            <path d="M12 20V10"></path>
+                            <path d="M18 20V4"></path>
+                            <path d="M6 20v-6"></path>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <h2 class="card-title">API 设置</h2>
+                        <p class="card-subtitle">配置 AI 服务连接</p>
+                    </div>
+                    <span id="api-status-pill" class="status-pill status-empty">未配置</span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">API 类型</label>
+                    <select id="api-type" class="form-input form-select">
+                        <option value="openai">
+                            OpenAI / 兼容 API（DeepSeek / 通义千问 / Moonshot 等）
+                        </option>
+                        <option value="anthropic">Anthropic Claude</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">API Base URL</label>
+                    <input
+                        type="text"
+                        id="api-url"
+                        class="form-input"
+                        placeholder="https://api.deepseek.com/chat/completions"
+                    />
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">API Key</label>
+                    <input type="password" id="api-key" class="form-input" placeholder="sk-xxxxx" />
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">模型名称 <small>(可选)</small></label>
+                    <input
+                        type="text"
+                        id="model-name"
+                        class="form-input"
+                        placeholder="deepseek-chat, gpt-4o, claude-3-5-sonnet"
+                    />
+                </div>
+
+                <div class="btn-row">
+                    <button id="btn-save-api" class="btn-primary" data-state="idle">
+                        <span class="btn-content">
+                            <svg
+                                width="18"
+                                height="18"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                            >
+                                <path
+                                    d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"
+                                ></path>
+                                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                                <polyline points="7 3 7 8 15 8"></polyline>
+                            </svg>
+                            <span class="btn-text">保存 API</span>
+                        </span>
+                        <span class="btn-spinner hidden">
+                            <span class="spinner-mini"></span>
+                        </span>
+                    </button>
+                    <button id="btn-test-api" class="btn-secondary" data-state="idle">
+                        <span class="btn-content">
+                            <svg
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                            >
+                                <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+                            </svg>
+                            <span class="btn-text">测试连接</span>
+                        </span>
+                        <span class="btn-spinner hidden">
+                            <span class="spinner-mini"></span>
+                        </span>
+                    </button>
+                </div>
+                <div id="api-test-result" class="test-result hidden"></div>
+            </div>
+
+            <!-- Resume Settings -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon resume">
+                        <svg
+                            width="22"
+                            height="22"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="#f5576c"
+                            stroke-width="2"
+                        >
+                            <path
+                                d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                            ></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                            <polyline points="10 9 9 9 8 9"></polyline>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <h2 class="card-title">个人简历</h2>
+                        <p class="card-subtitle">上传或粘贴您的简历</p>
+                    </div>
+                    <span id="resume-status-pill" class="status-pill status-empty">未配置</span>
+                </div>
+
+                <!-- File Upload Area -->
+                <div id="file-upload-area" class="file-upload-area">
+                    <div class="file-upload-icon">
+                        <svg
+                            width="26"
+                            height="26"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="white"
+                            stroke-width="2"
+                        >
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                    </div>
+                    <div class="file-upload-text">点击或拖拽上传简历</div>
+                    <div class="file-upload-hint">支持 PDF、Word 文档</div>
+                    <div class="file-upload-formats flex items-center gap-1 justify-center">
+                        <svg
+                            width="12"
+                            height="12"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                            <polyline points="14 2 14 8 20 8" /></svg
+                        >PDF ·
+                        <svg
+                            width="12"
+                            height="12"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                            <polyline points="14 2 14 8 20 8" /></svg
+                        >DOCX
+                    </div>
+                    <input
+                        type="file"
+                        id="resume-file"
+                        class="file-upload-input"
+                        accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    />
+                </div>
+
+                <!-- Selected File Info -->
+                <div id="file-selected" class="file-selected">
+                    <div class="file-selected-name">
+                        <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                        >
+                            <path
+                                d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                            ></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                        </svg>
+                        <span id="file-name">未选择文件</span>
+                        <button id="btn-remove-file" class="btn-remove">移除</button>
+                    </div>
+                    <div id="file-size" class="file-selected-size"></div>
+                </div>
+
+                <div class="divider">或</div>
+
+                <!-- Manual Input -->
+                <div class="form-group">
+                    <label class="form-label">手动粘贴简历内容</label>
+                    <textarea
+                        id="resume-content"
+                        class="form-input form-textarea"
+                        placeholder="请粘贴您的简历内容..."
+                    ></textarea>
+                    <div class="form-hint" id="resume-char-count">0 字</div>
+                </div>
+
+                <button
+                    id="btn-save-resume"
+                    class="btn-primary"
+                    data-state="idle"
+                    style="background: linear-gradient(135deg, #f5576c 0%, #ff8a5b 100%)"
+                >
+                    <span class="btn-content">
+                        <svg
+                            width="18"
+                            height="18"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                        >
+                            <path
+                                d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                            ></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                        </svg>
+                        <span class="btn-text">保存简历</span>
+                    </span>
+                    <span class="btn-spinner hidden">
+                        <span class="spinner-mini"></span>
+                    </span>
+                </button>
+            </div>
+
+            <!-- 简历概要确认（FEATURE-002 简历信息提取 · 2026-06-11）-->
+            <div class="card" id="resume-profile-card">
+                <div class="card-header">
+                    <div class="card-icon profile-card-icon">
+                        <svg
+                            width="22"
+                            height="22"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="white"
+                            stroke-width="2"
+                        >
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <h2 class="card-title">简历概要确认</h2>
+                        <p class="card-subtitle">AI 提取关键信息，可手动修正</p>
+                    </div>
+                    <span id="resume-profile-pill" class="status-pill status-empty">未提取</span>
+                </div>
+
+                <div class="form-grid form-grid-2col">
+                    <div class="form-group">
+                        <label class="form-label" for="profile-work-years">工作年限</label>
+                        <input
+                            id="profile-work-years"
+                            class="form-input"
+                            type="text"
+                            maxlength="20"
+                            placeholder="如 5年"
+                            autocomplete="off"
+                        />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="profile-current-title">当前职称</label>
+                        <input
+                            id="profile-current-title"
+                            class="form-input"
+                            type="text"
+                            maxlength="30"
+                            placeholder="如 高级工程师"
+                            autocomplete="off"
+                        />
+                    </div>
+                    <div class="form-group form-group-full">
+                        <label class="form-label" for="profile-industries"
+                            >行业经历 <small>多值用逗号分隔</small></label
+                        >
+                        <input
+                            id="profile-industries"
+                            class="form-input"
+                            type="text"
+                            maxlength="100"
+                            placeholder="如 金融科技,电商"
+                            autocomplete="off"
+                        />
+                    </div>
+                    <div class="form-group form-group-full">
+                        <label class="form-label" for="profile-tech-stack"
+                            >核心技术栈 <small>多值用逗号分隔</small></label
+                        >
+                        <input
+                            id="profile-tech-stack"
+                            class="form-input"
+                            type="text"
+                            maxlength="200"
+                            placeholder="如 Java,Spring Cloud,Redis"
+                            autocomplete="off"
+                        />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="profile-expected-salary">期望薪资</label>
+                        <input
+                            id="profile-expected-salary"
+                            class="form-input"
+                            type="text"
+                            maxlength="30"
+                            placeholder="如 25-40K"
+                            autocomplete="off"
+                        />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="profile-expected-cities"
+                            >期望城市 <small>逗号分隔</small></label
+                        >
+                        <input
+                            id="profile-expected-cities"
+                            class="form-input"
+                            type="text"
+                            maxlength="60"
+                            placeholder="如 杭州,上海"
+                            autocomplete="off"
+                        />
+                    </div>
+                </div>
+
+                <div class="profile-actions">
+                    <button
+                        id="btn-extract-resume"
+                        class="btn-primary"
+                        data-state="idle"
+                        style="background: linear-gradient(135deg, #a5b4fc 0%, #c4b5fd 100%)"
+                    >
+                        <span class="btn-content">
+                            <svg
+                                width="18"
+                                height="18"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                            >
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                            <span class="btn-text">AI 智能提取</span>
+                        </span>
+                        <span class="btn-spinner hidden"><span class="spinner-mini"></span></span>
+                    </button>
+                    <button id="btn-save-profile" class="btn-secondary" data-state="idle">
+                        <span class="btn-content">
+                            <svg
+                                width="18"
+                                height="18"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                            >
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                            <span class="btn-text">确认保存</span>
+                        </span>
+                        <span class="btn-spinner hidden"><span class="spinner-mini"></span></span>
+                    </button>
+                </div>
+
+                <div class="profile-meta" id="profile-meta">
+                    尚未提取 · 保存简历后点「AI 智能提取」开始
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="options-footer">
+                <button id="btn-back-to-panel" class="btn-back-to-panel">
+                    <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                    >
+                        <line x1="19" y1="12" x2="5" y2="12"></line>
+                        <polyline points="12 19 5 12 12 5"></polyline>
+                    </svg>
+                    返回侧边栏，开始使用
+                </button>
+                <div class="footer-tip">
+                    <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        style="display: inline-block; vertical-align: -2px; margin-right: 4px"
+                    >
+                        <path d="M9 18h6" />
+                        <path d="M10 22h4" />
+                        <path d="M15.09 14a4 4 0 0 0 0-8H8.91a4 4 0 0 0 0 8z" /></svg
+                    >配置完成后，侧边栏会自动刷新状态
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div id="loading-overlay" class="loading-overlay">
+            <div class="loading-spinner"></div>
+            <span class="loading-text">正在处理...</span>
+        </div>
+
+        <div id="toast"></div>
+
+        <script src="lib/pdfjs/pdf.min.js"></script>
+        <script src="lib/mammoth.min.js"></script>
+        <script type="module" src="options.js"></script>
+    </body>
+</html>

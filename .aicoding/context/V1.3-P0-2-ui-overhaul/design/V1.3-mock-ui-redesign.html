@@ -1,0 +1,2415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>V1.3 UI Redesign Mock - AI求职助手</title>
+  <style>
+    /* ============================================================
+     *  V1.3 Design Tokens — 按 SPEC §9.1-9.4 全面升级
+     *  主色迁移: #667eea → #8b5cf6 (Tailwind violet)
+     *  渐变迁移: #6366f1 → #8b5cf6 (135deg)
+     * ============================================================ */
+    :root {
+      /* ==================== 渐变与背景 ==================== */
+      --bg-page: linear-gradient(135deg, #fef3e2 0%, #fce7f3 50%, #e0e7ff 100%);
+      --color-bg-base: #ffffff;
+      --color-bg-elevated: #f9fafb;
+      --color-bg-subtle: #f3f4f6;
+
+      /* 主品牌渐变 — V1.3 迁移到 Tailwind violet */
+      --gradient-primary:        linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+      --gradient-primary-soft:   linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%);
+      --gradient-text-primary:   linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+
+      /* 紫（蓝紫） */
+      --gradient-violet:         linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+      --gradient-violet-soft:    linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
+
+      /* 蓝（信息色 / 列表批量） */
+      --gradient-blue:           linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      --gradient-blue-soft:      linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+
+      /* 绿（成功 / 待补足 / 已获 Offer） */
+      --gradient-emerald:        linear-gradient(135deg, #10b981 0%, #059669 100%);
+      --gradient-emerald-soft:   linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+
+      /* 红（技能不足 / 错误） */
+      --gradient-red:            linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      --gradient-red-soft:       linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+
+      /* 橙（自荐语 / 复制按钮） */
+      --gradient-orange:         linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+      --gradient-orange-soft:    linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+
+      /* 琥珀（面试准备 / 列表批量） */
+      --gradient-amber:          linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      --gradient-amber-soft:     linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+
+      /* 紫粉（公司研究） */
+      --gradient-purple-soft:    linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%);
+
+      /* 灰（调试区 / 设置） */
+      --gradient-slate:          linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+
+      /* ==================== 玻璃质感 ==================== */
+      --glass-bg: rgba(255, 255, 255, 0.72);
+      --glass-bg-hover: rgba(255, 255, 255, 0.88);
+      --glass-bg-strong: rgba(255, 255, 255, 0.95);
+
+      /* ==================== 主题色（V1.3 迁移） ==================== */
+      --color-primary: #8b5cf6;
+      --color-primary-hover: #7c3aed;
+      --color-primary-light: #a78bfa;
+      --color-accent: #7c3aed;
+
+      --color-success: #10b981;
+      --color-success-subtle: #d1fae5;
+      --color-warning: #f59e0b;
+      --color-warning-subtle: #fef3c7;
+      --color-error: #ef4444;
+      --color-error-subtle: #fee2e2;
+      --color-info: #3b82f6;
+      --color-info-subtle: #dbeafe;
+
+      /* 项目特定语义色 */
+      --color-skill-gap-bg: #fef2f2;
+      --color-skill-gap-border: #fecaca;
+      --color-skill-gap-text: #b91c1c;
+      --color-prep-bg: #fff7ed;
+      --color-prep-border: #fed7aa;
+      --color-prep-text: #c2410c;
+
+      /* AI 专用色（§9.10 新增） */
+      --color-ai-response-bg: #faf5ff;
+      --color-ai-streaming: #8b5cf6;
+      --color-ai-uncertain: #f59e0b;
+      --color-ai-citation: #6366f1;
+      --color-ai-error: #ef4444;
+
+      /* ==================== 文字 ==================== */
+      --color-text-primary: #1e293b;
+      --color-text-secondary: #475569;
+      --color-text-muted: #94a3b8;
+      --color-text-inverse: #ffffff;
+
+      /* ==================== 边框 ==================== */
+      --color-border: rgba(226, 232, 240, 0.8);
+      --color-border-strong: #d1d5db;
+
+      /* ==================== 焦点环 ==================== */
+      --color-focus-ring: #8b5cf6;
+
+      /* ==================== Spacing Scale（4px 基数） ==================== */
+      --space-1: 0.25rem;   /* 4px */
+      --space-2: 0.5rem;    /* 8px */
+      --space-3: 0.75rem;   /* 12px */
+      --space-4: 1rem;      /* 16px */
+      --space-5: 1.25rem;   /* 20px */
+      --space-6: 1.5rem;    /* 24px */
+      --space-8: 2rem;      /* 32px */
+      --space-10: 2.5rem;   /* 40px 🆕 */
+      --space-12: 3rem;     /* 48px 🆕 */
+      --space-16: 4rem;     /* 64px 🆕 */
+
+      /* ==================== 圆角 ==================== */
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 18px;
+      --radius-2xl: 24px;
+      --radius-3xl: 32px;    /* 🆕 */
+      --radius-full: 9999px;
+
+      /* ==================== 阴影（紫调 + 中性色） ==================== */
+      --shadow-sm:  0 2px 8px  0 rgba(139, 92, 246, 0.08);
+      --shadow-md:  0 8px 24px 0 rgba(139, 92, 246, 0.12);
+      --shadow-lg:  0 16px 40px 0 rgba(139, 92, 246, 0.18);
+      --shadow-xl:  0 20px 50px 0 rgba(139, 92, 246, 0.25);
+      /* 🆕 中性色阴影 */
+      --shadow-sm-neutral:  0 1px 2px  0 rgba(15,23,42,0.06);
+      --shadow-md-neutral:  0 4px 6px  0 rgba(15,23,42,0.07), 0 2px 4px  0 rgba(15,23,42,0.06);
+      --shadow-lg-neutral:  0 10px 15px 0 rgba(15,23,42,0.1), 0 4px 6px  0 rgba(15,23,42,0.05);
+
+      /* ==================== 排版（8 档字号 + 4 档字重 + 5 档行高） ==================== */
+      --text-xs:   0.75rem;    /* 12px */
+      --text-sm:   0.875rem;   /* 14px */
+      --text-base: 1rem;       /* 16px */
+      --text-lg:   1.125rem;   /* 18px */
+      --text-xl:   1.25rem;    /* 20px */
+      --text-2xl:  1.5rem;     /* 24px */
+      --text-3xl:  1.875rem;   /* 30px 🆕 */
+      --text-4xl:  2.25rem;    /* 36px 🆕 */
+
+      /* 🆕 字重 */
+      --font-normal:   400;
+      --font-medium:   500;
+      --font-semibold: 600;
+      --font-bold:     700;
+
+      /* 🆕 行高 */
+      --leading-tight:    1.25;
+      --leading-snug:     1.375;
+      --leading-normal:   1.5;
+      --leading-relaxed:  1.625;
+      --leading-loose:    1.75;
+
+      /* ==================== 动效曲线（§9.4） ==================== */
+      --ease-standard:    cubic-bezier(0.4, 0, 0.2, 1);
+      --ease-decelerate:  cubic-bezier(0.0, 0, 0.2, 1);
+      --ease-accelerate:  cubic-bezier(0.4, 0, 1, 1);
+      --ease-spring:      cubic-bezier(0.34, 1.56, 0.64, 1);
+
+      /* 🆕 时长档位 */
+      --duration-instant: 0;
+      --duration-fast:    100ms;
+      --duration-base:    200ms;
+      --duration-slow:    300ms;
+      --duration-slower:  500ms;
+
+      /* ==================== Z-index 分层 ==================== */
+      --z-base:     1;
+      --z-sticky:   10;
+      --z-tab:      40;
+      --z-header:   50;
+      --z-modal:    100;
+      --z-toast:    9999;
+    }
+
+    /* ============================================================
+     *  Base Reset
+     * ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      line-height: var(--leading-normal);
+      -webkit-font-smoothing: antialiased;
+    }
+    body {
+      background: var(--bg-page);
+      min-height: 100vh;
+      color: var(--color-text-primary);
+    }
+
+    /* ============================================================
+     *  Sidepanel Container（400px 固定宽度）
+     * ============================================================ */
+    .sidepanel {
+      width: 400px;
+      min-height: 600px;
+      max-height: 100vh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--color-bg-base);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* ============================================================
+     *  §9.7 Card 2: Glass Header（玻璃质感）
+     * ============================================================ */
+    .app-header {
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(16px) saturate(180%);
+      -webkit-backdrop-filter: blur(16px) saturate(180%);
+      border-bottom: 1px solid var(--color-border);
+      padding: var(--space-4);
+      position: sticky;
+      top: 0;
+      z-index: var(--z-header);
+    }
+    @supports not (backdrop-filter: blur(16px)) {
+      .app-header { background: var(--color-bg-elevated); }
+    }
+    .app-header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo-section {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+    }
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-md);
+      background: var(--gradient-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--color-text-inverse);
+      box-shadow: 0 4px 12px rgba(139, 92, 246, 0.35);
+    }
+    .brand-title {
+      font-size: var(--text-base);
+      font-weight: var(--font-bold);
+      color: var(--color-text-primary);
+    }
+
+    /* ============================================================
+     *  §9.5 6 Tab 视觉体系
+     *  导航条保持全紫，每个 tab 激活时用功能色
+     * ============================================================ */
+    .tab-nav {
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px) saturate(180%);
+      -webkit-backdrop-filter: blur(12px) saturate(180%);
+      padding: var(--space-2) var(--space-3);
+      display: flex;
+      gap: 4px;
+      position: sticky;
+      top: 60px;
+      z-index: var(--z-tab);
+      border-bottom: 1px solid var(--color-border);
+    }
+    @supports not (backdrop-filter: blur(12px)) {
+      .tab-nav { background: var(--color-bg-elevated); }
+    }
+    .tab-btn {
+      flex: 1;
+      padding: var(--space-2) var(--space-1);
+      font-size: var(--text-xs);
+      font-weight: var(--font-semibold);
+      border: none;
+      background: rgba(255, 255, 255, 0.6);
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      border-radius: var(--radius-md);
+      transition: all var(--duration-base) var(--ease-standard);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      position: relative;
+      min-height: 44px;
+      justify-content: center;
+    }
+    .tab-btn:hover {
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--color-text-primary);
+    }
+    .tab-btn.active {
+      background: var(--gradient-primary);
+      color: var(--color-text-inverse);
+      box-shadow: var(--shadow-md);
+    }
+    .tab-btn:focus-visible {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: 2px;
+    }
+    .tab-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    /* Tab 角标（§9.5 新增） */
+    .tab-btn-badge {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: var(--radius-full);
+      background: var(--color-error);
+      color: var(--color-text-inverse);
+      font-size: 10px;
+      font-weight: var(--font-bold);
+      line-height: 16px;
+      text-align: center;
+      box-shadow: var(--shadow-sm-neutral);
+    }
+    .tab-btn-badge:empty,
+    .tab-btn-badge[data-count="0"] {
+      display: none;
+    }
+
+    /* ============================================================
+     *  §9.7 Card 1: Base Card（基础卡片）
+     * ============================================================ */
+    .card {
+      background: var(--color-bg-base);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: var(--space-4);
+      transition: box-shadow var(--duration-base) var(--ease-standard),
+                  transform var(--duration-base) var(--ease-standard);
+    }
+    .card:hover {
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--space-3);
+    }
+    .card-title {
+      font-size: var(--text-sm);
+      font-weight: var(--font-semibold);
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    /* ============================================================
+     *  §9.7 Card 2: Glass Card（玻璃卡片）
+     * ============================================================ */
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px) saturate(180%);
+      -webkit-backdrop-filter: blur(16px) saturate(180%);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+    }
+    @supports not (backdrop-filter: blur(16px)) {
+      .glass-card { background: var(--color-bg-elevated); }
+    }
+
+    /* ============================================================
+     *  §9.7 Card 3: Gradient Card（渐变卡片）
+     * ============================================================ */
+    .gradient-card {
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      color: var(--color-text-inverse);
+      padding: var(--space-6);
+    }
+    .gradient-primary { background: var(--gradient-primary); }
+    .gradient-primary-soft {
+      background: var(--gradient-primary-soft);
+      color: var(--color-primary-hover);
+    }
+    .gradient-blue { background: var(--gradient-blue); }
+    .gradient-blue-soft {
+      background: var(--gradient-blue-soft);
+      color: #1d4ed8;
+    }
+    .gradient-emerald { background: var(--gradient-emerald); }
+    .gradient-emerald-soft {
+      background: var(--gradient-emerald-soft);
+      color: #047857;
+    }
+    .gradient-orange { background: var(--gradient-orange); }
+    .gradient-orange-soft {
+      background: var(--gradient-orange-soft);
+      color: #c2410c;
+    }
+    .gradient-amber-soft {
+      background: var(--gradient-amber-soft);
+      color: #92400e;
+    }
+
+    /* ============================================================
+     *  §9.7 Card 4: Bento Card（网格卡片）
+     * ============================================================ */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-auto-rows: minmax(100px, auto);
+      gap: var(--space-3);
+    }
+    .bento-card {
+      background: var(--color-bg-base);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-4);
+      box-shadow: var(--shadow-sm);
+      transition: box-shadow var(--duration-base) var(--ease-standard),
+                  transform var(--duration-base) var(--ease-standard);
+    }
+    .bento-card:hover {
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+    .bento-card-hero { grid-column: span 2; grid-row: span 2; }
+    .bento-card-md   { grid-column: span 2; grid-row: span 1; }
+    @media (max-width: 380px) {
+      .bento-grid { grid-template-columns: 1fr; }
+      .bento-card-hero, .bento-card-md { grid-column: span 1; }
+    }
+    .bento-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .bento-stat {
+      font-size: var(--text-2xl);
+      font-weight: var(--font-bold);
+      color: var(--color-text-primary);
+      line-height: var(--leading-tight);
+    }
+    .bento-label {
+      font-size: var(--text-xs);
+      color: var(--color-text-muted);
+      font-weight: var(--font-medium);
+    }
+
+    /* ============================================================
+     *  §9.8 Button 1: Primary（紫渐变主按钮）
+     * ============================================================ */
+    .btn-primary {
+      background: var(--gradient-primary);
+      color: var(--color-text-inverse);
+      border: none;
+      border-radius: var(--radius-md);
+      padding: var(--space-3) var(--space-4);
+      min-height: 44px;
+      font-weight: var(--font-semibold);
+      font-size: var(--text-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-2);
+      transition: transform var(--duration-base) var(--ease-standard),
+                  box-shadow var(--duration-base) var(--ease-standard),
+                  background var(--duration-base) var(--ease-standard);
+      box-shadow: var(--shadow-md);
+    }
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-lg);
+    }
+    .btn-primary:active {
+      transform: translateY(0);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-primary:focus-visible {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: 2px;
+    }
+    .btn-primary:disabled,
+    .btn-primary[aria-disabled="true"] {
+      background: var(--color-bg-subtle);
+      color: var(--color-text-muted);
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+    .btn-primary .btn-spinner { display: none; }
+    .btn-primary.is-loading .btn-spinner { display: inline-block; }
+    .btn-primary.is-loading .btn-text { display: none; }
+    .btn-primary.w-full { width: 100%; }
+
+    /* ============================================================
+     *  §9.8 Button 2: Secondary（玻璃次按钮）
+     * ============================================================ */
+    .btn-secondary {
+      background: var(--glass-bg-strong);
+      color: var(--color-text-secondary);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: var(--space-3) var(--space-4);
+      min-height: 44px;
+      font-weight: var(--font-semibold);
+      font-size: var(--text-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-2);
+      transition: all var(--duration-base) var(--ease-standard);
+    }
+    .btn-secondary:hover {
+      background: var(--color-bg-base);
+      border-color: var(--color-border-strong);
+      color: var(--color-text-primary);
+    }
+    .btn-secondary:active { transform: scale(0.98); }
+    .btn-secondary:focus-visible {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: 2px;
+    }
+    .btn-secondary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* ============================================================
+     *  §9.8 Button 3: Ghost（幽灵按钮）
+     * ============================================================ */
+    .btn-ghost {
+      background: transparent;
+      color: var(--color-primary);
+      border: none;
+      border-radius: var(--radius-md);
+      padding: var(--space-2) var(--space-3);
+      min-height: 44px;
+      font-weight: var(--font-medium);
+      font-size: var(--text-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-2);
+      transition: background var(--duration-fast) var(--ease-standard);
+    }
+    .btn-ghost:hover {
+      background: var(--gradient-primary-soft);
+    }
+    .btn-ghost:focus-visible {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: 2px;
+    }
+
+    /* ============================================================
+     *  §9.8 Button 4: Danger（危险按钮）
+     * ============================================================ */
+    .btn-danger {
+      background: var(--color-bg-base);
+      color: var(--color-error);
+      border: 1px solid var(--color-error);
+      border-radius: var(--radius-md);
+      padding: var(--space-3) var(--space-4);
+      min-height: 44px;
+      font-weight: var(--font-semibold);
+      font-size: var(--text-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-2);
+      transition: all var(--duration-base) var(--ease-standard);
+    }
+    .btn-danger:hover {
+      background: var(--color-error-subtle);
+      border-color: #dc2626;
+    }
+    .btn-danger:focus-visible {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: 2px;
+    }
+
+    /* ============================================================
+     *  §9.8 Button 5: Icon（图标按钮）
+     * ============================================================ */
+    .btn-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--color-border);
+      background: var(--color-bg-base);
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--duration-fast) var(--ease-standard);
+      flex-shrink: 0;
+    }
+    .btn-icon:hover {
+      background: var(--color-bg-elevated);
+      color: var(--color-primary);
+      border-color: var(--color-primary-light);
+    }
+    .btn-icon:focus-visible {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: 2px;
+    }
+
+    /* ============================================================
+     *  §9.6 AI 触点 9 状态视觉规范
+     * ============================================================ */
+    .state-container {
+      padding: var(--space-3);
+      border-radius: var(--radius-md);
+      transition: border-color var(--duration-base) var(--ease-standard),
+                  background var(--duration-base) var(--ease-standard);
+    }
+
+    /* State: idle — 静默 */
+    .state-idle { /* 无视觉变化 */ }
+
+    /* State: loading — 紫色 spinner */
+    .state-loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-6);
+      gap: var(--space-3);
+    }
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--color-border);
+      border-top-color: var(--color-primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    .spinner-mini {
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--color-border);
+      border-top-color: var(--color-primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* State: streaming — 紫色光标 + 左侧紫边 */
+    .state-streaming {
+      border-left: 3px solid var(--color-ai-streaming);
+      padding-left: var(--space-3);
+    }
+    .streaming-cursor {
+      display: inline-block;
+      color: var(--color-ai-streaming);
+      animation: state-blink 1s steps(1) infinite;
+    }
+    @keyframes state-blink { 50% { opacity: 0; } }
+
+    /* State: success — 正常展示 + 右上角操作组 */
+    .state-success { /* 默认正常展示 */ }
+    .state-actions {
+      display: flex;
+      gap: var(--space-2);
+      margin-top: var(--space-3);
+    }
+
+    /* State: error — 红色边框 + 红色背景块 */
+    .state-error {
+      border: 2px solid var(--color-error);
+      border-radius: var(--radius-md);
+      background: var(--color-error-subtle);
+      padding: var(--space-4);
+    }
+    .state-error-inner {
+      background: var(--color-error-subtle);
+      border: 1px solid var(--color-error);
+      border-radius: var(--radius-md);
+      padding: var(--space-3);
+      color: var(--color-error);
+    }
+
+    /* State: partial — 紫色虚线边框 */
+    .state-partial {
+      border: 2px dashed var(--color-primary);
+      border-radius: var(--radius-md);
+      padding: var(--space-4);
+    }
+    .state-partial-inner {
+      background: var(--color-warning-subtle);
+      border: 1px dashed var(--color-warning);
+      border-radius: var(--radius-md);
+      padding: var(--space-3);
+    }
+
+    /* State: uncertain — 琥珀徽章 */
+    .state-uncertain { /* 容器不变 */ }
+    .uncertain-badge {
+      background: var(--color-warning-subtle);
+      color: var(--color-warning);
+      font-size: var(--text-xs);
+      font-weight: var(--font-semibold);
+      padding: var(--space-1) var(--space-2);
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+    }
+
+    /* State: empty — 居中提示 + 建议按钮 */
+    .state-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: var(--space-8) var(--space-4);
+      color: var(--color-text-muted);
+      text-align: center;
+    }
+    .state-empty-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-lg);
+      background: var(--gradient-primary-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: var(--space-3);
+      color: var(--color-primary);
+    }
+
+    /* State: disabled — 灰色 */
+    .state-disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    /* ============================================================
+     *  Badge / Tag
+     * ============================================================ */
+    .badge {
+      font-size: var(--text-xs);
+      font-weight: var(--font-semibold);
+      padding: 2px var(--space-2);
+      border-radius: var(--radius-full);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      white-space: nowrap;
+    }
+    .badge-success { background: var(--color-success-subtle); color: var(--color-success); }
+    .badge-warning { background: var(--color-warning-subtle); color: var(--color-warning); }
+    .badge-error   { background: var(--color-error-subtle);   color: var(--color-error); }
+    .badge-info    { background: var(--color-info-subtle);    color: var(--color-info); }
+    .badge-primary { background: var(--gradient-primary-soft); color: var(--color-primary); }
+
+    /* ============================================================
+     *  Liquid Glass Setup Banner（Apple iOS 26 风格）
+     *  多层半透明 + 内发光边框 + 折射高光 + 玻璃球图标
+     * ============================================================ */
+    .liquid-glass-banner {
+      position: relative;
+      border-radius: var(--radius-2xl);
+      padding: var(--space-5);
+      overflow: hidden;
+      /* 多层玻璃 */
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      /* 内发光边框 — 模拟玻璃折射 */
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow:
+        var(--shadow-md),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),   /* 顶部高光 */
+        inset 0 -1px 0 rgba(139, 92, 246, 0.08);     /* 底部微紫 */
+    }
+    /* 顶部折射高光线 */
+    .liquid-glass-banner::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 10%;
+      right: 10%;
+      height: 1px;
+      background: linear-gradient(90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.6) 30%,
+        rgba(255, 255, 255, 0.8) 50%,
+        rgba(255, 255, 255, 0.6) 70%,
+        transparent 100%
+      );
+      z-index: 1;
+    }
+    /* 底部渐变光晕 */
+    .liquid-glass-banner::after {
+      content: "";
+      position: absolute;
+      bottom: -20px;
+      left: 20%;
+      right: 20%;
+      height: 40px;
+      background: radial-gradient(ellipse, rgba(139, 92, 246, 0.15) 0%, transparent 70%);
+      z-index: 0;
+      pointer-events: none;
+    }
+    @supports not (backdrop-filter: blur(20px)) {
+      .liquid-glass-banner {
+        background: rgba(255, 255, 255, 0.85);
+      }
+    }
+    /* 玻璃球图标 */
+    .glass-orb {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      background: radial-gradient(circle at 30% 30%,
+        rgba(255, 255, 255, 0.4) 0%,
+        rgba(139, 92, 246, 0.6) 40%,
+        rgba(124, 58, 237, 0.8) 100%
+      );
+      box-shadow:
+        0 4px 16px rgba(139, 92, 246, 0.4),
+        inset 0 1px 2px rgba(255, 255, 255, 0.5),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      flex-shrink: 0;
+    }
+    /* 玻璃按钮（Banner 内 CTA） */
+    .btn-glass-cta {
+      background: rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: var(--radius-md);
+      padding: var(--space-2) var(--space-4);
+      min-height: 36px;
+      font-weight: var(--font-semibold);
+      font-size: var(--text-xs);
+      color: white;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      transition: all var(--duration-base) var(--ease-standard);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+    .btn-glass-cta:hover {
+      background: var(--gradient-primary);
+      border-color: transparent;
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+    /* 步骤指示器 */
+    .step-dots {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+    .step-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: var(--radius-full);
+      background: rgba(255, 255, 255, 0.3);
+      transition: all var(--duration-base) var(--ease-standard);
+    }
+    .step-dot.active {
+      width: 18px;
+      background: white;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+    }
+
+    /* ============================================================
+     *  AI Chat Bubble 自荐语（Claude/ChatGPT 风格）
+     *  左侧头像 + 气泡容器 + 浮动工具条
+     * ============================================================ */
+    .ai-chat-bubble {
+      background: var(--color-bg-base);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-2xl);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      transition: box-shadow var(--duration-base) var(--ease-standard);
+    }
+    .ai-chat-bubble:hover {
+      box-shadow: var(--shadow-md);
+    }
+    .ai-chat-header {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: var(--space-3) var(--space-4);
+      border-bottom: 1px solid var(--color-border);
+      background: var(--color-bg-elevated);
+    }
+    .ai-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-full);
+      background: var(--gradient-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(139, 92, 246, 0.3);
+    }
+    .ai-chat-label {
+      font-size: var(--text-sm);
+      font-weight: var(--font-semibold);
+      color: var(--color-text-primary);
+    }
+    .ai-chat-sublabel {
+      font-size: var(--text-xs);
+      color: var(--color-text-muted);
+    }
+    .ai-chat-body {
+      padding: var(--space-4);
+      position: relative;
+    }
+    /* 左侧紫色竖条 */
+    .ai-chat-body::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: var(--space-4);
+      bottom: var(--space-4);
+      width: 3px;
+      border-radius: 2px;
+      background: var(--gradient-primary);
+    }
+    .ai-chat-text {
+      font-size: var(--text-sm);
+      line-height: var(--leading-relaxed);
+      color: var(--color-text-primary);
+      padding-left: var(--space-3);
+      min-height: 60px;
+      outline: none;
+    }
+    .ai-chat-text:focus {
+      background: var(--color-bg-elevated);
+      border-radius: var(--radius-md);
+      padding: var(--space-3);
+      margin-left: calc(-1 * var(--space-3));
+    }
+    /* 浮动工具条 */
+    .ai-chat-toolbar {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      padding: var(--space-2) var(--space-3);
+      background: var(--color-bg-elevated);
+      border-top: 1px solid var(--color-border);
+    }
+    .toolbar-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: var(--space-1) var(--space-2);
+      border: none;
+      background: transparent;
+      color: var(--color-text-secondary);
+      font-size: var(--text-xs);
+      font-weight: var(--font-medium);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all var(--duration-fast) var(--ease-standard);
+      white-space: nowrap;
+    }
+    .toolbar-btn:hover {
+      background: var(--gradient-primary-soft);
+      color: var(--color-primary);
+    }
+    .toolbar-btn.primary-action {
+      background: var(--gradient-primary);
+      color: white;
+      padding: var(--space-1) var(--space-3);
+      border-radius: var(--radius-sm);
+    }
+    .toolbar-btn.primary-action:hover {
+      box-shadow: var(--shadow-sm);
+      transform: translateY(-1px);
+    }
+    .toolbar-spacer { flex: 1; }
+    .toolbar-counter {
+      font-size: var(--text-xs);
+      color: var(--color-text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .toolbar-counter.warning { color: var(--color-warning); }
+    .toolbar-counter.danger  { color: var(--color-error); }
+
+    .insight-block-gap {
+      background: var(--color-skill-gap-bg);
+      border-left: 3px solid var(--color-error);
+      border-radius: var(--radius-sm);
+      padding: var(--space-3) var(--space-4);
+      color: var(--color-skill-gap-text);
+      margin: var(--space-3) 0;
+    }
+    .insight-block-prep {
+      background: var(--color-prep-bg);
+      border-left: 3px solid var(--color-warning);
+      border-radius: var(--radius-sm);
+      padding: var(--space-3) var(--space-4);
+      color: var(--color-prep-text);
+      margin: var(--space-3) 0;
+    }
+    .insight-block-title {
+      font-weight: var(--font-semibold);
+      font-size: var(--text-sm);
+      margin-bottom: var(--space-2);
+    }
+
+    /* ============================================================
+     *  评分环（hero 数字用 --text-3xl）
+     * ============================================================ */
+    .score-ring {
+      width: 80px;
+      height: 80px;
+      border-radius: var(--radius-full);
+      background: var(--gradient-primary-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .score-ring-value {
+      font-size: var(--text-3xl);
+      font-weight: var(--font-bold);
+      line-height: var(--leading-tight);
+      background: var(--gradient-text-primary);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* ============================================================
+     *  Toast
+     * ============================================================ */
+    .toast {
+      position: fixed;
+      bottom: var(--space-6);
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--color-text-primary);
+      color: var(--color-text-inverse);
+      padding: var(--space-3) var(--space-4);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      transition: opacity var(--duration-base) var(--ease-standard),
+                  transform var(--duration-base) var(--ease-standard);
+      z-index: var(--z-toast);
+      pointer-events: none;
+      font-size: var(--text-sm);
+    }
+    .toast-show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .toast-error   { background: var(--color-error); }
+    .toast-success { background: var(--color-success); }
+
+    /* ============================================================
+     *  §9.9 Focus Ring 全局规则
+     * ============================================================ */
+    :focus-visible {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: 2px;
+      border-radius: var(--radius-sm);
+    }
+
+    /* ============================================================
+     *  §9.4 Reduced Motion
+     * ============================================================ */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* ============================================================
+     *  Utilities
+     * ============================================================ */
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .flex-1 { flex: 1; }
+    .items-center { align-items: center; }
+    .items-start { align-items: flex-start; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .gap-1 { gap: var(--space-1); }
+    .gap-1\.5 { gap: 6px; }
+    .gap-2 { gap: var(--space-2); }
+    .gap-2\.5 { gap: 10px; }
+    .gap-3 { gap: var(--space-3); }
+    .gap-4 { gap: var(--space-4); }
+    .p-3 { padding: var(--space-3); }
+    .p-4 { padding: var(--space-4); }
+    .p-6 { padding: var(--space-6); }
+    .mb-2 { margin-bottom: var(--space-2); }
+    .mb-3 { margin-bottom: var(--space-3); }
+    .mb-4 { margin-bottom: var(--space-4); }
+    .mb-6 { margin-bottom: var(--space-6); }
+    .mt-2 { margin-top: var(--space-2); }
+    .mt-3 { margin-top: var(--space-3); }
+    .mt-4 { margin-top: var(--space-4); }
+    .text-xs { font-size: var(--text-xs); }
+    .text-sm { font-size: var(--text-sm); }
+    .text-base { font-size: var(--text-base); }
+    .text-lg { font-size: var(--text-lg); }
+    .text-xl { font-size: var(--text-xl); }
+    .text-2xl { font-size: var(--text-2xl); }
+    .text-3xl { font-size: var(--text-3xl); }
+    .font-medium { font-weight: var(--font-medium); }
+    .font-semibold { font-weight: var(--font-semibold); }
+    .font-bold { font-weight: var(--font-bold); }
+    .text-center { text-align: center; }
+    .text-muted { color: var(--color-text-muted); }
+    .text-secondary { color: var(--color-text-secondary); }
+    .whitespace-nowrap { white-space: nowrap; }
+    .shrink-0 { flex-shrink: 0; }
+    .w-full { width: 100%; }
+    .overflow-y-auto { overflow-y: auto; }
+    .rounded-lg { border-radius: var(--radius-lg); }
+    .rounded-md { border-radius: var(--radius-md); }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .min-w-0 { min-width: 0; }
+
+    /* ============================================================
+     *  Mock 专用：Section 分隔标题
+     * ============================================================ */
+    .mock-section-title {
+      font-size: var(--text-xs);
+      font-weight: var(--font-bold);
+      color: var(--color-primary);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-2) var(--space-3);
+      background: var(--gradient-primary-soft);
+      border-radius: var(--radius-sm);
+      margin-bottom: var(--space-4);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+    .mock-divider {
+      border: none;
+      border-top: 1px dashed var(--color-border);
+      margin: var(--space-6) 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="sidepanel">
+    <!-- ============================================================
+         §9.7 Card 2: Glass Header
+         ============================================================ -->
+    <header class="app-header">
+      <div class="app-header-inner">
+        <div class="logo-section">
+          <div class="logo-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+              <path d="M2 17l10 5 10-5"></path>
+              <path d="M2 12l10 5 10-5"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">AI求职助手</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <!-- §9.8 Button 5: Icon -->
+          <button class="btn-icon" aria-label="设置">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+          <button class="btn-icon" aria-label="帮助">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============================================================
+         §9.5 6 Tab 导航（全紫导航条 + 功能色内容区）
+         ============================================================ -->
+    <nav class="tab-nav" role="tablist" aria-label="功能导航">
+      <button class="tab-btn active" role="tab" aria-selected="true" tabindex="0">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16V11"/><path d="M12 16V8"/><path d="M17 16V13"/></svg>
+        分析
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" tabindex="-1">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        诊断
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" tabindex="-1">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 22h20"/><path d="M4 22V4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v18"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/></svg>
+        公司
+        <span class="tab-btn-badge">3</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" tabindex="-1">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7z"/></svg>
+        记录
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" tabindex="-1">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>
+        批量
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" tabindex="-1">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="16" y2="6"/><line x1="3" y1="18" x2="16" y2="18"/></svg>
+        设置
+      </button>
+    </nav>
+
+    <!-- ============================================================
+         主内容区
+         ============================================================ -->
+    <main class="flex-1 overflow-y-auto p-4">
+
+      <!-- ====== Liquid Glass Setup Banner ====== -->
+      <div class="liquid-glass-banner mb-4" style="background-image: linear-gradient(135deg, rgba(139,92,246,0.35) 0%, rgba(124,58,237,0.25) 50%, rgba(99,102,241,0.3) 100%);">
+        <div class="flex items-start gap-3" style="position: relative; z-index: 1;">
+          <div class="glass-orb">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+            </svg>
+          </div>
+          <div class="flex-1">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-sm font-bold" style="color: white; text-shadow: 0 1px 3px rgba(0,0,0,0.2);">开启智能匹配</span>
+              <span class="badge" style="background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3);">2 步搞定</span>
+            </div>
+            <p class="text-xs mb-3" style="color: rgba(255,255,255,0.85); text-shadow: 0 1px 2px rgba(0,0,0,0.15);">配置 API Key 和简历信息，即可开始智能匹配</p>
+            <div class="flex items-center gap-3">
+              <button class="btn-glass-cta">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                立即设置
+              </button>
+              <div class="step-dots">
+                <div class="step-dot active"></div>
+                <div class="step-dot"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ====== §9.8 Button 1: Primary — 主操作 ====== -->
+      <button class="btn-primary w-full mb-4">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="M21 21l-4.35-4.35"></path>
+        </svg>
+        <span class="btn-text">抓取 JD 并分析匹配度</span>
+        <span class="btn-spinner"><span class="spinner-mini"></span></span>
+      </button>
+
+      <!-- ====== §9.7 Card 3: Gradient Card — 匹配度 Hero ====== -->
+      <div class="gradient-card gradient-primary-soft mb-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="card-title" style="color: var(--color-primary-hover);">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+            匹配度分析
+          </h3>
+          <span class="badge badge-success">已分析</span>
+        </div>
+        <div class="flex items-center gap-4">
+          <div class="score-ring">
+            <span class="score-ring-value">85</span>
+          </div>
+          <div class="flex-1">
+            <div class="text-sm font-semibold mb-1" style="color: var(--color-primary-hover);">高级Java工程师</div>
+            <div class="text-xs text-muted">蚂蚁集团 · 杭州 · 25-40K</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====== 自荐语 — AI Chat Bubble 风格 ====== -->
+      <div class="ai-chat-bubble mb-4">
+        <div class="ai-chat-header">
+          <div class="ai-avatar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg></div>
+          <div class="flex items-center gap-2 flex-1">
+            <span class="text-xs font-bold" style="color: var(--color-primary);">自荐语</span>
+            <span class="badge" style="background: rgba(139,92,246,0.1); color: var(--color-primary); font-size: 10px; padding: 1px 6px;">AI 生成</span>
+          </div>
+          <span class="toolbar-counter">128/150</span>
+        </div>
+        <div class="ai-chat-body">
+          <div class="ai-chat-text">我有5年Java开发经验，主导过电商系统从0到1的架构设计，熟悉微服务、分布式系统。我熟悉Spring全家桶，有高并发项目经验，期待与您进一步沟通。</div>
+        </div>
+        <div class="ai-chat-toolbar">
+          <button class="toolbar-btn" title="重新生成">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            重新生成
+          </button>
+          <button class="toolbar-btn" title="编辑">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <div style="flex:1"></div>
+          <button class="toolbar-btn primary-action" title="复制自荐语">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            复制
+          </button>
+        </div>
+      </div>
+
+      <!-- ====== 技能差距（红色调） ====== -->
+      <div class="card mb-4">
+        <div class="card-header">
+          <h3 class="card-title" style="color: var(--color-error);">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            技能差距
+          </h3>
+          <span class="badge badge-error">简历 vs 岗位</span>
+        </div>
+        <div class="insight-block-gap">
+          <div class="insight-block-title">技能差距</div>
+          <ul style="padding-left: 1.2em; font-size: var(--text-sm); line-height: var(--leading-relaxed);">
+            <li>缺乏 Kubernetes 实际项目经验</li>
+            <li>系统设计深度不足，未涉及大规模分布式事务</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ====== 面试准备（琥珀色调） ====== -->
+      <div class="card mb-4">
+        <div class="card-header">
+          <h3 class="card-title" style="color: var(--color-warning);">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+            面试准备重点
+          </h3>
+          <span class="badge badge-warning">考点预测</span>
+        </div>
+        <div class="insight-block-prep">
+          <div class="insight-block-title" style="color: var(--color-prep-text);">面试准备重点</div>
+          <ul style="padding-left: 1.2em; font-size: var(--text-sm); line-height: var(--leading-relaxed); color: var(--color-prep-text);">
+            <li><b>项目深挖</b>：电商系统架构设计细节</li>
+            <li><b>原理八股</b>：Spring源码、Redis持久化</li>
+            <li><b>业务理解</b>：高并发场景下的库存扣减</li>
+          </ul>
+        </div>
+      </div>
+
+
+      <!-- ============================================================
+           分析记录 Tab 页面 Mock（绿色功能色 #10b981）
+           ============================================================ -->
+      <hr class="mock-divider">
+      <div class="mock-section-title">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7z"/></svg>
+        分析记录 Tab 页面（绿色功能色）
+      </div>
+
+      <!-- 页面标题 -->
+      <div class="mb-4">
+        <h2 class="text-base font-bold flex items-center gap-1.5" style="color:var(--color-text-primary);">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 5-5"/></svg>
+          沟通统计
+        </h2>
+        <p class="text-xs mt-0.5" style="color:var(--color-text-muted);">实时跟踪求职进度 · 数据保存在本地</p>
+      </div>
+
+      <!-- 核心数据 Bento Grid -->
+      <div class="bento-grid mb-4">
+        <div class="bento-card flex items-center gap-3">
+          <div class="bento-icon" style="background: var(--gradient-violet-soft); color: var(--color-primary);">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 11h-6"/><path d="M19 8v6"/></svg>
+          </div>
+          <div>
+            <div class="bento-stat">12</div>
+            <div class="bento-label">总沟通</div>
+          </div>
+        </div>
+        <div class="bento-card flex items-center gap-3">
+          <div class="bento-icon" style="background: var(--gradient-blue-soft); color: var(--color-info);">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <div>
+            <div class="bento-stat">5</div>
+            <div class="bento-label">沟通中</div>
+          </div>
+        </div>
+        <div class="bento-card flex items-center gap-3">
+          <div class="bento-icon" style="background: var(--gradient-amber-soft); color: var(--color-warning);">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </div>
+          <div>
+            <div class="bento-stat">2</div>
+            <div class="bento-label">已面试</div>
+          </div>
+        </div>
+        <div class="bento-card flex items-center gap-3">
+          <div class="bento-icon" style="background: var(--gradient-emerald-soft); color: var(--color-success);">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <div>
+            <div class="bento-stat">1</div>
+            <div class="bento-label">已获Offer</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 近 7 天沟通趋势 -->
+      <div class="glass-card mb-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-semibold" style="color:var(--color-text-primary);">近 7 天沟通趋势</h3>
+          <span class="text-xs" style="color:var(--color-text-muted);">合计 12 次</span>
+        </div>
+        <div class="flex items-end justify-between gap-1.5" style="height: 96px;">
+          <div class="flex flex-col items-center gap-1 flex-1">
+            <div style="width:100%; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #10b981 0%, rgba(16,185,129,0.3) 100%); height: 40px;"></div>
+            <span class="font-medium" style="font-size:10px; color:var(--color-text-muted);">一</span>
+          </div>
+          <div class="flex flex-col items-center gap-1 flex-1">
+            <div style="width:100%; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #10b981 0%, rgba(16,185,129,0.3) 100%); height: 64px;"></div>
+            <span class="font-medium" style="font-size:10px; color:var(--color-text-muted);">二</span>
+          </div>
+          <div class="flex flex-col items-center gap-1 flex-1">
+            <div style="width:100%; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #10b981 0%, rgba(16,185,129,0.3) 100%); height: 32px;"></div>
+            <span class="font-medium" style="font-size:10px; color:var(--color-text-muted);">三</span>
+          </div>
+          <div class="flex flex-col items-center gap-1 flex-1">
+            <div style="width:100%; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #10b981 0%, rgba(16,185,129,0.3) 100%); height: 80px;"></div>
+            <span class="font-medium" style="font-size:10px; color:var(--color-text-muted);">四</span>
+          </div>
+          <div class="flex flex-col items-center gap-1 flex-1">
+            <div style="width:100%; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #10b981 0%, rgba(16,185,129,0.3) 100%); height: 56px;"></div>
+            <span class="font-medium" style="font-size:10px; color:var(--color-text-muted);">五</span>
+          </div>
+          <div class="flex flex-col items-center gap-1 flex-1">
+            <div style="width:100%; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #10b981 0%, rgba(16,185,129,0.3) 100%); height: 24px;"></div>
+            <span class="font-medium" style="font-size:10px; color:var(--color-text-muted);">六</span>
+          </div>
+          <div class="flex flex-col items-center gap-1 flex-1">
+            <div style="width:100%; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #10b981 0%, rgba(16,185,129,0.3) 100%); height: 48px;"></div>
+            <span class="font-medium" style="font-size:10px; color:var(--color-text-muted);">日</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 状态分布 -->
+      <div class="card mb-4">
+        <h3 class="text-sm font-semibold mb-3" style="color:var(--color-text-primary);">状态分布</h3>
+        <div class="flex flex-col gap-2.5">
+          <div class="flex items-center gap-3">
+            <div style="width:8px; height:8px; border-radius:50%; background: var(--color-primary); flex-shrink:0;"></div>
+            <span class="text-xs flex-1" style="color:var(--color-text-secondary);">待沟通</span>
+            <div style="flex:2; height:6px; border-radius:3px; background:var(--color-bg-elevated); overflow:hidden;">
+              <div style="width:25%; height:100%; border-radius:3px; background: var(--gradient-primary);"></div>
+            </div>
+            <span class="text-xs font-semibold shrink-0" style="color:var(--color-text-primary);">3</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div style="width:8px; height:8px; border-radius:50%; background: var(--color-info); flex-shrink:0;"></div>
+            <span class="text-xs flex-1" style="color:var(--color-text-secondary);">沟通中</span>
+            <div style="flex:2; height:6px; border-radius:3px; background:var(--color-bg-elevated); overflow:hidden;">
+              <div style="width:42%; height:100%; border-radius:3px; background: linear-gradient(90deg, #3b82f6, #60a5fa);"></div>
+            </div>
+            <span class="text-xs font-semibold shrink-0" style="color:var(--color-text-primary);">5</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div style="width:8px; height:8px; border-radius:50%; background: var(--color-warning); flex-shrink:0;"></div>
+            <span class="text-xs flex-1" style="color:var(--color-text-secondary);">已面试</span>
+            <div style="flex:2; height:6px; border-radius:3px; background:var(--color-bg-elevated); overflow:hidden;">
+              <div style="width:17%; height:100%; border-radius:3px; background: linear-gradient(90deg, #f59e0b, #fbbf24);"></div>
+            </div>
+            <span class="text-xs font-semibold shrink-0" style="color:var(--color-text-primary);">2</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div style="width:8px; height:8px; border-radius:50%; background: var(--color-success); flex-shrink:0;"></div>
+            <span class="text-xs flex-1" style="color:var(--color-text-secondary);">已获Offer</span>
+            <div style="flex:2; height:6px; border-radius:3px; background:var(--color-bg-elevated); overflow:hidden;">
+              <div style="width:8%; height:100%; border-radius:3px; background: linear-gradient(90deg, #10b981, #34d399);"></div>
+            </div>
+            <span class="text-xs font-semibold shrink-0" style="color:var(--color-text-primary);">1</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div style="width:8px; height:8px; border-radius:50%; background: var(--color-text-muted); flex-shrink:0;"></div>
+            <span class="text-xs flex-1" style="color:var(--color-text-secondary);">已结束</span>
+            <div style="flex:2; height:6px; border-radius:3px; background:var(--color-bg-elevated); overflow:hidden;">
+              <div style="width:8%; height:100%; border-radius:3px; background: var(--color-text-muted);"></div>
+            </div>
+            <span class="text-xs font-semibold shrink-0" style="color:var(--color-text-primary);">1</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 筛选与最近沟通 -->
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-semibold" style="color:var(--color-text-primary);">最近沟通</h3>
+        <select style="font-size: var(--text-xs); padding: 4px 10px; border: 1px solid var(--color-border); border-radius: var(--radius-md); outline: none; font-weight: var(--font-medium); color: var(--color-text-secondary); background: white;">
+          <option>全部</option>
+          <option>待沟通</option>
+          <option>沟通中</option>
+          <option>已面试</option>
+          <option>已获Offer</option>
+          <option>已结束</option>
+        </select>
+      </div>
+
+      <!-- 记录列表项 -->
+      <div class="flex flex-col gap-2.5 mb-4">
+        <!-- 记录项 1 -->
+        <div class="card" style="padding: var(--space-3); cursor: pointer; transition: all var(--duration-base) var(--ease-out);">
+          <div class="flex items-start gap-3">
+            <div class="bento-icon shrink-0" style="width:36px; height:36px; background: var(--gradient-emerald-soft); color: var(--color-success);">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 mb-0.5">
+                <span class="text-sm font-semibold truncate" style="color:var(--color-text-primary);">高级Java开发工程师</span>
+                <span class="badge shrink-0" style="background: rgba(59,130,246,0.1); color: var(--color-info); font-size: 10px; padding: 1px 6px;">沟通中</span>
+              </div>
+              <div class="text-xs truncate" style="color:var(--color-text-muted);">字节跳动 · 匹配度 85%</div>
+              <div class="text-xs mt-1" style="color:var(--color-text-muted);">3 天前</div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--color-text-muted); flex-shrink:0; margin-top:4px;"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
+
+        <!-- 记录项 2 -->
+        <div class="card" style="padding: var(--space-3); cursor: pointer; transition: all var(--duration-base) var(--ease-out);">
+          <div class="flex items-start gap-3">
+            <div class="bento-icon shrink-0" style="width:36px; height:36px; background: var(--gradient-amber-soft); color: var(--color-warning);">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 mb-0.5">
+                <span class="text-sm font-semibold truncate" style="color:var(--color-text-primary);">架构师</span>
+                <span class="badge shrink-0" style="background: rgba(245,158,11,0.1); color: var(--color-warning); font-size: 10px; padding: 1px 6px;">已面试</span>
+              </div>
+              <div class="text-xs truncate" style="color:var(--color-text-muted);">蚂蚁集团 · 匹配度 72%</div>
+              <div class="text-xs mt-1" style="color:var(--color-text-muted);">5 天前</div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--color-text-muted); flex-shrink:0; margin-top:4px;"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
+
+        <!-- 记录项 3 -->
+        <div class="card" style="padding: var(--space-3); cursor: pointer; transition: all var(--duration-base) var(--ease-out);">
+          <div class="flex items-start gap-3">
+            <div class="bento-icon shrink-0" style="width:36px; height:36px; background: var(--gradient-violet-soft); color: var(--color-primary);">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 11h-6"/><path d="M19 8v6"/></svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 mb-0.5">
+                <span class="text-sm font-semibold truncate" style="color:var(--color-text-primary);">技术总监</span>
+                <span class="badge shrink-0" style="background: rgba(139,92,246,0.1); color: var(--color-primary); font-size: 10px; padding: 1px 6px;">待沟通</span>
+              </div>
+              <div class="text-xs truncate" style="color:var(--color-text-muted);">美团 · 匹配度 90%</div>
+              <div class="text-xs mt-1" style="color:var(--color-text-muted);">1 天前</div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--color-text-muted); flex-shrink:0; margin-top:4px;"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
+
+        <!-- 记录项 4 — 已获Offer -->
+        <div class="card" style="padding: var(--space-3); cursor: pointer; transition: all var(--duration-base) var(--ease-out); border-left: 3px solid var(--color-success);">
+          <div class="flex items-start gap-3">
+            <div class="bento-icon shrink-0" style="width:36px; height:36px; background: var(--gradient-emerald-soft); color: var(--color-success);">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 mb-0.5">
+                <span class="text-sm font-semibold truncate" style="color:var(--color-text-primary);">后端负责人</span>
+                <span class="badge shrink-0" style="background: rgba(16,185,129,0.1); color: var(--color-success); font-size: 10px; padding: 1px 6px;">已获Offer</span>
+              </div>
+              <div class="text-xs truncate" style="color:var(--color-text-muted);">京东 · 匹配度 88%</div>
+              <div class="text-xs mt-1" style="color:var(--color-text-muted);">1 周前</div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--color-text-muted); flex-shrink:0; margin-top:4px;"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           分析记录表格视图（全局分析 + 导出 + 在线编辑）
+           ============================================================ -->
+      <hr class="mock-divider">
+      <div class="mock-section-title">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        分析记录表格视图（全局分析 + 导出 + 在线编辑）
+      </div>
+
+      <!-- 表格工具栏 -->
+      <div class="flex items-center gap-2 mb-3">
+        <div class="flex-1 flex items-center gap-2" style="background: var(--color-bg-elevated); border-radius: var(--radius-lg); padding: 4px 10px; border: 1px solid var(--color-border);">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--color-text-muted); flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span class="text-xs" style="color: var(--color-text-muted);">搜索岗位/公司...</span>
+        </div>
+        <button class="btn-secondary" style="padding: 6px 10px; font-size: var(--text-xs);">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          筛选
+        </button>
+        <button class="btn-primary" style="padding: 6px 10px; font-size: var(--text-xs); background: var(--gradient-emerald);">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          导出 Excel
+        </button>
+      </div>
+
+      <!-- 统计摘要条 -->
+      <div class="flex items-center gap-3 mb-3 px-1">
+        <span class="text-xs" style="color:var(--color-text-muted);">共 <b style="color:var(--color-text-primary);">12</b> 条记录</span>
+        <span class="text-xs" style="color:var(--color-text-muted);">·</span>
+        <span class="text-xs" style="color:var(--color-text-muted);">平均匹配度 <b style="color:var(--color-success);">78%</b></span>
+        <span class="text-xs" style="color:var(--color-text-muted);">·</span>
+        <span class="text-xs" style="color:var(--color-text-muted);">最高 <b style="color:var(--color-primary);">90%</b></span>
+        <div style="flex:1"></div>
+        <button class="btn-ghost text-xs" style="color: var(--color-primary); padding: 2px 6px;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          打开网页版
+        </button>
+      </div>
+
+      <!-- 分析记录表格 -->
+      <div class="card mb-4" style="padding: 0; overflow: hidden;">
+        <table style="width: 100%; border-collapse: collapse; font-size: var(--text-xs);">
+          <thead>
+            <tr style="background: var(--color-bg-elevated); border-bottom: 1px solid var(--color-border);">
+              <th style="text-align: left; padding: 8px 10px; font-weight: var(--font-semibold); color: var(--color-text-muted); white-space: nowrap;">岗位</th>
+              <th style="text-align: left; padding: 8px 10px; font-weight: var(--font-semibold); color: var(--color-text-muted); white-space: nowrap;">公司</th>
+              <th style="text-align: center; padding: 8px 6px; font-weight: var(--font-semibold); color: var(--color-text-muted); white-space: nowrap;">匹配度</th>
+              <th style="text-align: left; padding: 8px 6px; font-weight: var(--font-semibold); color: var(--color-text-muted); white-space: nowrap;">自荐语</th>
+              <th style="text-align: center; padding: 8px 6px; font-weight: var(--font-semibold); color: var(--color-text-muted); white-space: nowrap;">状态</th>
+              <th style="text-align: center; padding: 8px 6px; font-weight: var(--font-semibold); color: var(--color-text-muted); white-space: nowrap;">时间</th>
+              <th style="text-align: center; padding: 8px 6px; font-weight: var(--font-semibold); color: var(--color-text-muted); white-space: nowrap;">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- 行 1: 高匹配 -->
+            <tr style="border-bottom: 1px solid var(--color-border); transition: background var(--duration-fast) var(--ease-out);" onmouseover="this.style.background='var(--color-bg-elevated)'" onmouseout="this.style.background='transparent'">
+              <td style="padding: 8px 10px; font-weight: var(--font-medium); color: var(--color-text-primary);">技术总监</td>
+              <td style="padding: 8px 10px; color: var(--color-text-secondary);">美团</td>
+              <td style="padding: 8px 6px; text-align: center;">
+                <span style="display:inline-block; padding: 2px 8px; border-radius: var(--radius-full); background: rgba(16,185,129,0.1); color: var(--color-success); font-weight: var(--font-bold); font-size: 11px;">90%</span>
+              </td>
+              <td style="padding: 8px 6px; color: var(--color-text-secondary); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="我有10年Java开发经验，主导过电商系统从0到1的架构设计...">我有10年Java开发经验，主导过电商系统从0到1的架构设计...</td>
+              <td style="padding: 8px 6px; text-align: center;">
+                <span class="badge" style="background: rgba(139,92,246,0.1); color: var(--color-primary); font-size: 10px; padding: 1px 6px;">待沟通</span>
+              </td>
+              <td style="padding: 8px 6px; text-align: center; color: var(--color-text-muted); white-space: nowrap;">1天前</td>
+              <td style="padding: 8px 6px; text-align: center;">
+                <button class="btn-ghost" style="padding: 2px 4px; font-size: 10px; color: var(--color-primary);" title="编辑">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                </button>
+              </td>
+            </tr>
+            <!-- 行 2: 中高匹配 -->
+            <tr style="border-bottom: 1px solid var(--color-border); transition: background var(--duration-fast) var(--ease-out);" onmouseover="this.style.background='var(--color-bg-elevated)'" onmouseout="this.style.background='transparent'">
+              <td style="padding: 8px 10px; font-weight: var(--font-medium); color: var(--color-text-primary);">高级Java开发工程师</td>
+              <td style="padding: 8px 10px; color: var(--color-text-secondary);">字节跳动</td>
+              <td style="padding: 8px 6px; text-align: center;">
+                <span style="display:inline-block; padding: 2px 8px; border-radius: var(--radius-full); background: rgba(16,185,129,0.1); color: var(--color-success); font-weight: var(--font-bold); font-size: 11px;">85%</span>
+              </td>
+              <td style="padding: 8px 6px; color: var(--color-text-secondary); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="我有5年Java开发经验，主导过电商系统从0到1的架构设计...">我有5年Java开发经验，主导过电商系统从0到1的架构设计...</td>
+              <td style="padding: 8px 6px; text-align: center;">
+                <span class="badge" style="background: rgba(59,130,246,0.1); color: var(--color-info); font-size: 10px; padding: 1px 6px;">沟通中</span>
+              </td>
+              <td style="padding: 8px 6px; text-align: center; color: var(--color-text-muted); white-space: nowrap;">3天前</td>
+              <td style="padding: 8px 6px; text-align: center;">
+                <button class="btn-ghost" style="padding: 2px 4px; font-size: 10px; color: var(--color-primary);" title="编辑">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                </button>
+              </td>
+            </tr>
+            <!-- 行 3: 已获Offer -->
+            <tr style="border-bottom: 1px solid var(--color-border); border-left: 3px solid var(--color-success); transition: background var(--duration-fast) var(--ease-out);" onmouseover="this.style.background='var(--color-bg-elevated)'" onmouseout="this.style.background='transparent'">
+              <td style="padding: 8px 10px; font-weight: var(--font-medium); color: var(--color-text-primary);">后端负责人</td>
+              <td style="padding: 8px 10px; color: var(--color-text-secondary);">京东</td>
+              <td style="padding: 8px 6px; text-align: center;">
+                <span style="display:inline-block; padding: 2px 8px; border-radius: var(--radius-full); background: rgba(16,185,129,0.1); color: var(--color-success); font-weight: var(--font-bold); font-size: 11px;">88%</span>
+              </td>
+              <td style="padding: 8px 6px; color: var(--color-text-secondary); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="我有8年后端开发经验，主导过京东物流系统架构...">我有8年后端开发经验，主导过京东物流系统架构...</td>
+              <td style="padding: 8px 6px; text-align: center;">
+                <span class="badge" style="background: rgba(16,185,129,0.1); color: var(--color-success); font-size: 10px; padding: 1px 6px;">已获Offer</span>
+              </td>
+              <td style="padding: 8px 6px; text-align: center; color: var(--color-text-muted); white-space: nowrap;">1周前</td>
+              <td style="padding: 8px 6px; text-align: center;">
+                <button class="btn-ghost" style="padding: 2px 4px; font-size: 10px; color: var(--color-primary);" title="编辑">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                </button>
+              </td>
+            </tr>
+            <!-- 行 4: 中等匹配 -->
+            <tr style="border-bottom: 1px solid var(--color-border); transition: background var(--duration-fast) var(--ease-out);" onmouseover="this.style.background='var(--color-bg-elevated)'" onmouseout="this.style.background='transparent'">
+              <td style="padding: 8px 10px; font-weight: var(--font-medium); color: var(--color-text-primary);">架构师</td>
+              <td style="padding: 8px 10px; color: var(--color-text-secondary);">蚂蚁集团</td>
+              <td style="padding: 8px 6px; text-align: center;">
+                <span style="display:inline-block; padding: 2px 8px; border-radius: var(--radius-full); background: rgba(245,158,11,0.1); color: var(--color-warning); font-weight: var(--font-bold); font-size: 11px;">72%</span>
+              </td>
+              <td style="padding: 8px 6px; color: var(--color-text-secondary); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="我有丰富的分布式系统设计经验，主导过金融级微服务...">我有丰富的分布式系统设计经验，主导过金融级微服务...</td>
+              <td style="padding: 8px 6px; text-align: center;">
+                <span class="badge" style="background: rgba(245,158,11,0.1); color: var(--color-warning); font-size: 10px; padding: 1px 6px;">已面试</span>
+              </td>
+              <td style="padding: 8px 6px; text-align: center; color: var(--color-text-muted); white-space: nowrap;">5天前</td>
+              <td style="padding: 8px 6px; text-align: center;">
+                <button class="btn-ghost" style="padding: 2px 4px; font-size: 10px; color: var(--color-primary);" title="编辑">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                </button>
+              </td>
+            </tr>
+            <!-- 行 5: 低匹配 -->
+            <tr style="border-bottom: 1px solid var(--color-border); transition: background var(--duration-fast) var(--ease-out);" onmouseover="this.style.background='var(--color-bg-elevated)'" onmouseout="this.style.background='transparent'">
+              <td style="padding: 8px 10px; font-weight: var(--font-medium); color: var(--color-text-primary);">全栈工程师</td>
+              <td style="padding: 8px 10px; color: var(--color-text-secondary);">小红书</td>
+              <td style="padding: 8px 6px; text-align: center;">
+                <span style="display:inline-block; padding: 2px 8px; border-radius: var(--radius-full); background: rgba(239,68,68,0.1); color: var(--color-error); font-weight: var(--font-bold); font-size: 11px;">55%</span>
+              </td>
+              <td style="padding: 8px 6px; color: var(--color-text-secondary); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="我有Java后端经验，对前端有一定了解...">我有Java后端经验，对前端有一定了解...</td>
+              <td style="padding: 8px 6px; text-align: center;">
+                <span class="badge" style="background: rgba(100,116,139,0.1); color: var(--color-text-muted); font-size: 10px; padding: 1px 6px;">已结束</span>
+              </td>
+              <td style="padding: 8px 6px; text-align: center; color: var(--color-text-muted); white-space: nowrap;">2周前</td>
+              <td style="padding: 8px 6px; text-align: center;">
+                <button class="btn-ghost" style="padding: 2px 4px; font-size: 10px; color: var(--color-primary);" title="编辑">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 行内编辑展开态示例 -->
+      <div class="card mb-4" style="border-left: 3px solid var(--color-primary);">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--color-primary);"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            <span class="text-xs font-semibold" style="color: var(--color-primary);">编辑模式</span>
+            <span class="text-xs" style="color: var(--color-text-muted);">— 高级Java开发工程师 · 字节跳动</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button class="btn-ghost text-xs" style="padding: 2px 8px; color: var(--color-success);">保存</button>
+            <button class="btn-ghost text-xs" style="padding: 2px 8px; color: var(--color-text-muted);">取消</button>
+          </div>
+        </div>
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs shrink-0" style="width: 56px; color: var(--color-text-muted);">匹配度</span>
+            <span style="display:inline-block; padding: 2px 8px; border-radius: var(--radius-full); background: rgba(16,185,129,0.1); color: var(--color-success); font-weight: var(--font-bold); font-size: 11px;">85%</span>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="text-xs shrink-0" style="width: 56px; color: var(--color-text-muted);">自荐语</span>
+            <div style="flex:1; background: var(--color-bg-elevated); border: 1px solid var(--color-primary); border-radius: var(--radius-md); padding: 6px 8px; font-size: var(--text-xs); color: var(--color-text-primary); line-height: var(--leading-relaxed); min-height: 60px;">我有5年Java开发经验，主导过电商系统从0到1的架构设计，熟悉微服务、分布式系统。我熟悉Spring全家桶，有高并发项目经验，期待与您进一步沟通。</div>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="text-xs shrink-0" style="width: 56px; color: var(--color-text-muted);">技能差距</span>
+            <div style="flex:1; font-size: var(--text-xs); color: var(--color-error); line-height: var(--leading-relaxed);">
+              <span style="background: rgba(239,68,68,0.08); padding: 1px 6px; border-radius: var(--radius-sm); margin-right: 4px;">Kubernetes</span>
+              <span style="background: rgba(239,68,68,0.08); padding: 1px 6px; border-radius: var(--radius-sm);">分布式事务</span>
+            </div>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="text-xs shrink-0" style="width: 56px; color: var(--color-text-muted);">状态</span>
+            <select style="font-size: var(--text-xs); padding: 2px 8px; border: 1px solid var(--color-border); border-radius: var(--radius-md); outline: none; color: var(--color-info); background: rgba(59,130,246,0.05);">
+              <option>待沟通</option>
+              <option selected>沟通中</option>
+              <option>已面试</option>
+              <option>已获Offer</option>
+              <option>已结束</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 市场趋势洞察卡片 -->
+      <div class="gradient-card gradient-primary-soft mb-4">
+        <div class="flex items-center gap-2 mb-3">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--color-primary);"><path d="M3 3v18h18"/><path d="M7 16V11"/><path d="M12 16V8"/><path d="M17 16V13"/></svg>
+          <h3 class="text-sm font-semibold" style="color: var(--color-primary);">市场趋势洞察</h3>
+          <span class="badge" style="background: rgba(139,92,246,0.1); color: var(--color-primary); font-size: 10px; padding: 1px 6px;">基于 12 条记录</span>
+        </div>
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center gap-2">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--color-success);"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/></svg>
+            <span class="text-xs" style="color: var(--color-text-secondary);">高频技能需求：<b style="color: var(--color-text-primary);">微服务、分布式、Spring</b></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--color-warning);"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span class="text-xs" style="color: var(--color-text-secondary);">技能短板：<b style="color: var(--color-error);">Kubernetes、系统设计深度</b></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--color-info);"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+            <span class="text-xs" style="color: var(--color-text-secondary);">平均匹配度 <b style="color: var(--color-success);">78%</b>，高于 60% 阈值的岗位占 <b style="color: var(--color-text-primary);">83%</b></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--color-primary);"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 11h-6"/><path d="M19 8v6"/></svg>
+            <span class="text-xs" style="color: var(--color-text-secondary);">投递转化率：<b style="color: var(--color-text-primary);">沟通中 42%</b> → 面试 17% → Offer 8%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 清空记录 -->
+      <div class="text-center mt-6 mb-4">
+        <button class="btn-danger text-xs" style="padding: 6px 12px; min-height: 32px;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          清空所有记录
+        </button>
+      </div>
+
+      <hr class="mock-divider">
+
+      <!-- ============================================================
+           §9.6 AI 触点 9 状态视觉演示
+           ============================================================ -->
+      <div class="mock-section-title">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+        9 States 视觉规范
+      </div>
+
+      <!-- State 1: idle -->
+      <div class="card mb-3">
+        <div class="card-header">
+          <h3 class="card-title text-muted">1. Idle（静默）</h3>
+        </div>
+        <div class="state-container state-idle">
+          <p class="text-sm text-secondary">无视觉变化，等待用户操作</p>
+        </div>
+      </div>
+
+      <!-- State 2: loading -->
+      <div class="card mb-3">
+        <div class="card-header">
+          <h3 class="card-title" style="color: var(--color-primary);">2. Loading（加载中）</h3>
+        </div>
+        <div class="state-container state-loading">
+          <div class="spinner"></div>
+          <p class="text-sm text-secondary">分析中...</p>
+          <button class="btn-ghost text-xs">取消</button>
+        </div>
+      </div>
+
+      <!-- State 3: streaming -->
+      <div class="card mb-3">
+        <div class="card-header">
+          <h3 class="card-title" style="color: var(--color-primary);">3. Streaming（流式生成）</h3>
+        </div>
+        <div class="state-container state-streaming">
+          <p class="text-sm" style="line-height: var(--leading-relaxed);">我有5年Java开发经验，主导过电商系统从0到1的架构设计<span class="streaming-cursor" aria-hidden="true">&#9612;</span></p>
+          <button class="btn-ghost text-xs mt-2">停止</button>
+        </div>
+      </div>
+
+      <!-- State 4: success -->
+      <div class="card mb-3">
+        <div class="card-header">
+          <h3 class="card-title" style="color: var(--color-success);">4. Success（成功）</h3>
+          <span class="badge badge-success">完成</span>
+        </div>
+        <div class="state-container state-success">
+          <p class="text-sm" style="line-height: var(--leading-relaxed);">匹配度 85% — 您与该岗位高度匹配，核心技能覆盖率达 90%</p>
+          <div class="state-actions">
+            <button class="btn-ghost text-xs">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              复制
+            </button>
+            <button class="btn-ghost text-xs">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              重试
+            </button>
+            <button class="btn-ghost text-xs">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
+              保存卡片
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- State 5: error -->
+      <div class="card mb-3">
+        <div class="card-header">
+          <h3 class="card-title" style="color: var(--color-error);">5. Error（错误）</h3>
+        </div>
+        <div class="state-container state-error">
+          <p class="text-sm font-semibold flex items-center gap-1">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            AI 分析失败，请重试
+          </p>
+          <button class="btn-secondary mt-2" style="padding: 6px 12px; font-size: var(--text-xs);">重试</button>
+        </div>
+      </div>
+
+      <!-- State 6: partial -->
+      <div class="card mb-3">
+        <div class="card-header">
+          <h3 class="card-title" style="color: var(--color-primary);">6. Partial（部分完成）</h3>
+        </div>
+        <div class="state-container state-partial">
+          <div class="state-partial-inner">
+            <p class="text-sm">已达字数上限，回答被截断</p>
+            <button class="btn-secondary mt-2" style="padding: 6px 12px; font-size: var(--text-xs);">继续生成</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- State 7: uncertain -->
+      <div class="card mb-3">
+        <div class="card-header">
+          <h3 class="card-title" style="color: var(--color-warning);">7. Uncertain（不确定）</h3>
+        </div>
+        <div class="state-container state-uncertain">
+          <div class="uncertain-badge mb-2">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            仅供参考
+          </div>
+          <p class="text-sm text-secondary">匹配度估算：70-90%（数据不足）</p>
+          <button class="btn-ghost text-xs mt-2">核验</button>
+        </div>
+      </div>
+
+      <!-- State 8: empty -->
+      <div class="card mb-3">
+        <div class="card-header">
+          <h3 class="card-title text-muted">8. Empty（空状态）</h3>
+        </div>
+        <div class="state-container state-empty">
+          <div class="state-empty-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          </div>
+          <p class="text-sm mb-3" style="line-height: var(--leading-loose);">先抓取 JD，然后我们开始分析</p>
+          <div class="flex gap-2 justify-center flex-wrap">
+            <button class="btn-secondary" style="padding: 6px 12px; font-size: var(--text-xs);">试试 Demo</button>
+            <button class="btn-secondary" style="padding: 6px 12px; font-size: var(--text-xs);">查看示例</button>
+            <button class="btn-secondary" style="padding: 6px 12px; font-size: var(--text-xs);">导入 JD</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- State 9: disabled -->
+      <div class="card mb-4">
+        <div class="card-header">
+          <h3 class="card-title text-muted">9. Disabled（禁用）</h3>
+        </div>
+        <div class="state-container state-disabled">
+          <p class="text-sm text-muted">请先完成配置后使用此功能</p>
+          <button class="btn-primary" disabled style="padding: 8px 16px; font-size: var(--text-xs);">分析匹配度</button>
+        </div>
+      </div>
+
+      <hr class="mock-divider">
+
+      <!-- ============================================================
+           §9.8 5 种按钮完整演示
+           ============================================================ -->
+      <div class="mock-section-title">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 12l2 2 4-4"/></svg>
+        5 种按钮组件
+      </div>
+
+      <!-- Button 1: Primary -->
+      <div class="card mb-3">
+        <div class="card-header">
+          <h3 class="card-title" style="color: var(--color-primary);">1. Primary（主按钮）</h3>
+          <span class="badge badge-primary">每屏 &le;1</span>
+        </div>
+        <div class="flex flex-col gap-2">
+          <button class="btn-primary w-full">
+            <span class="btn-text">抓取 JD 并分析匹配度</span>
+            <span class="btn-spinner"><span class="spinner-mini"></span></span>
+          </button>
+          <button class="btn-primary w-full is-loading">
+            <span class="btn-text">抓取 JD 并分析匹配度</span>
+            <span class="btn-spinner"><span class="spinner-mini"></span></span>
+          </button>
+          <button class="btn-primary w-full" disabled>
+            <span class="btn-text">抓取 JD 并分析匹配度</span>
+            <span class="btn-spinner"><span class="spinner-mini"></span></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Button 2: Secondary -->
+      <div class="card mb-3">
+        <div class="card-header">
+          <h3 class="card-title" style="color: var(--color-info);">2. Secondary（次按钮）</h3>
+          <span class="badge badge-info">每屏 &le;3</span>
+        </div>
+        <div class="flex gap-2 flex-wrap">
+          <button class="btn-secondary">重新生成</button>
+          <button class="btn-secondary" disabled>重新生成</button>
+        </div>
+      </div>
+
+      <!-- Button 3: Ghost -->
+      <div class="card mb-3">
+        <div class="card-header">
+          <h3 class="card-title" style="color: var(--color-primary);">3. Ghost（幽灵按钮）</h3>
+        </div>
+        <div class="flex gap-2 flex-wrap">
+          <button class="btn-ghost">取消</button>
+          <button class="btn-ghost">查看详情</button>
+          <button class="btn-ghost">了解更多</button>
+        </div>
+      </div>
+
+      <!-- Button 4: Danger -->
+      <div class="card mb-3">
+        <div class="card-header">
+          <h3 class="card-title" style="color: var(--color-error);">4. Danger（危险按钮）</h3>
+          <span class="badge badge-error">每屏 &le;1</span>
+        </div>
+        <div class="flex gap-2">
+          <button class="btn-danger">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            删除记录
+          </button>
+          <button class="btn-danger" disabled>删除记录</button>
+        </div>
+      </div>
+
+      <!-- Button 5: Icon -->
+      <div class="card mb-4">
+        <div class="card-header">
+          <h3 class="card-title text-muted">5. Icon（图标按钮）</h3>
+        </div>
+        <div class="flex gap-2 items-center">
+          <button class="btn-icon" aria-label="复制">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+          <button class="btn-icon" aria-label="刷新">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          </button>
+          <button class="btn-icon" aria-label="下载">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </button>
+          <button class="btn-icon" aria-label="关闭">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+          <button class="btn-icon" disabled aria-label="禁用">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <hr class="mock-divider">
+
+      <!-- ============================================================
+           §9.7 4 种卡片完整演示
+           ============================================================ -->
+      <div class="mock-section-title">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        4 种卡片组件
+      </div>
+
+      <!-- Card 1: Base Card -->
+      <div class="card mb-3">
+        <div class="card-header">
+          <h3 class="card-title">1. Base Card（基础卡片）</h3>
+        </div>
+        <p class="text-sm text-secondary" style="line-height: var(--leading-relaxed);">90% 场景默认卡片。白底 + 1px 边框 + 微阴影。Hover 时 translateY(-1px) + shadow-md。</p>
+      </div>
+
+      <!-- Card 2: Glass Card -->
+      <div class="glass-card p-4 mb-3">
+        <div class="card-header">
+          <h3 class="card-title">2. Glass Card（玻璃卡片）</h3>
+        </div>
+        <p class="text-sm text-secondary" style="line-height: var(--leading-relaxed);">半透明 + backdrop-filter: blur(16px)。用于 Header、浮动 Banner。含 @supports 降级。</p>
+      </div>
+
+      <!-- Card 3: Gradient Card variants -->
+      <div class="gradient-card gradient-primary mb-3">
+        <h3 class="text-lg font-semibold mb-2">3a. Gradient Card（实色渐变）</h3>
+        <p class="text-sm" style="line-height: var(--leading-relaxed); opacity: 0.9;">Hero 卡、CTA 容器。紫渐变实色 + 白字 + 中阴影。</p>
+      </div>
+      <div class="gradient-card gradient-primary-soft mb-3">
+        <h3 class="text-lg font-semibold mb-2">3b. Gradient Card（浅色渐变）</h3>
+        <p class="text-sm" style="line-height: var(--leading-relaxed);">浅紫渐变 + 深紫文字。Setup Banner、信息提示。</p>
+      </div>
+      <div class="gradient-card gradient-blue mb-3">
+        <h3 class="text-lg font-semibold mb-2">3c. Gradient Card（蓝色渐变）</h3>
+        <p class="text-sm" style="line-height: var(--leading-relaxed); opacity: 0.9;">诊断中心功能色。蓝色渐变 + 白字。</p>
+      </div>
+      <div class="gradient-card gradient-emerald mb-3">
+        <h3 class="text-lg font-semibold mb-2">3d. Gradient Card（绿色渐变）</h3>
+        <p class="text-sm" style="line-height: var(--leading-relaxed); opacity: 0.9;">分析记录功能色。绿色渐变 + 白字。</p>
+      </div>
+
+      <!-- Card 4: Bento Card -->
+      <div class="card mb-4">
+        <div class="card-header">
+          <h3 class="card-title">4. Bento Card（网格卡片）</h3>
+        </div>
+        <p class="text-sm text-secondary mb-3" style="line-height: var(--leading-relaxed);">变粒度卡片网格。2 列布局，支持 hero(2x2) / md(2x1) / sm(1x1)。</p>
+        <div class="bento-grid">
+          <div class="bento-card bento-card-hero flex flex-col items-center justify-center" style="background: var(--gradient-primary-soft);">
+            <div class="text-3xl font-bold" style="background: var(--gradient-text-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">85%</div>
+            <div class="bento-label mt-1">综合匹配度</div>
+          </div>
+          <div class="bento-card flex items-center gap-2">
+            <div class="bento-icon" style="background: var(--gradient-blue-soft); color: var(--color-info);">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <div>
+              <div class="font-bold text-base">90%</div>
+              <div class="bento-label">技能覆盖</div>
+            </div>
+          </div>
+          <div class="bento-card flex items-center gap-2">
+            <div class="bento-icon" style="background: var(--gradient-amber-soft); color: var(--color-warning);">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+            </div>
+            <div>
+              <div class="font-bold text-base">75%</div>
+              <div class="bento-label">经验匹配</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <hr class="mock-divider">
+
+      <!-- ============================================================
+           §9.5 6 Tab 功能色演示
+           ============================================================ -->
+      <div class="mock-section-title">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        6 Tab 功能色
+      </div>
+
+      <div class="bento-grid mb-4">
+        <!-- Tab 1: 岗位分析 — 紫 -->
+        <div class="bento-card flex items-center gap-3">
+          <div class="bento-icon" style="background: var(--gradient-primary); color: white;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16V11"/><path d="M12 16V8"/><path d="M17 16V13"/></svg>
+          </div>
+          <div>
+            <div class="text-sm font-semibold">岗位分析</div>
+            <div class="bento-label">紫 #8b5cf6</div>
+          </div>
+        </div>
+        <!-- Tab 2: 诊断中心 — 蓝 -->
+        <div class="bento-card flex items-center gap-3">
+          <div class="bento-icon" style="background: var(--gradient-blue); color: white;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          </div>
+          <div>
+            <div class="text-sm font-semibold">诊断中心</div>
+            <div class="bento-label">蓝 #3b82f6</div>
+          </div>
+        </div>
+        <!-- Tab 3: 公司研究 — 紫粉 -->
+        <div class="bento-card flex items-center gap-3">
+          <div class="bento-icon" style="background: var(--gradient-purple-soft); color: #7c3aed;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 22h20"/><path d="M4 22V4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v18"/></svg>
+          </div>
+          <div>
+            <div class="text-sm font-semibold">公司研究</div>
+            <div class="bento-label">紫粉 #7c3aed</div>
+          </div>
+        </div>
+        <!-- Tab 4: 分析记录 — 绿 -->
+        <div class="bento-card flex items-center gap-3">
+          <div class="bento-icon" style="background: var(--gradient-emerald); color: white;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7z"/></svg>
+          </div>
+          <div>
+            <div class="text-sm font-semibold">分析记录</div>
+            <div class="bento-label">绿 #10b981</div>
+          </div>
+        </div>
+        <!-- Tab 5: 列表批量 — 琥珀 -->
+        <div class="bento-card flex items-center gap-3">
+          <div class="bento-icon" style="background: var(--gradient-amber); color: white;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>
+          </div>
+          <div>
+            <div class="text-sm font-semibold">列表批量</div>
+            <div class="bento-label">琥珀 #f59e0b</div>
+          </div>
+        </div>
+        <!-- Tab 6: 快速设置 — 灰 -->
+        <div class="bento-card flex items-center gap-3">
+          <div class="bento-icon" style="background: var(--gradient-slate); color: #64748b;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="12" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><line x1="8" y1="12" x2="21" y2="12"/></svg>
+          </div>
+          <div>
+            <div class="text-sm font-semibold">快速设置</div>
+            <div class="bento-label">灰 #94a3b8</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           §9.1 排版规范演示
+           ============================================================ -->
+      <hr class="mock-divider">
+      <div class="mock-section-title">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+        排版规范（8 档字号 + 4 档字重 + 5 档行高）
+      </div>
+
+      <div class="card mb-4">
+        <table style="width: 100%; border-collapse: collapse; font-size: var(--text-sm);">
+          <thead>
+            <tr style="border-bottom: 1px solid var(--color-border);">
+              <th style="text-align: left; padding: var(--space-2); font-weight: var(--font-semibold); color: var(--color-text-muted);">Token</th>
+              <th style="text-align: left; padding: var(--space-2); font-weight: var(--font-semibold); color: var(--color-text-muted);">px</th>
+              <th style="text-align: left; padding: var(--space-2); font-weight: var(--font-semibold); color: var(--color-text-muted);">示例</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: var(--space-2);">--text-xs</td><td style="padding: var(--space-2);">12px</td><td style="padding: var(--space-2); font-size: var(--text-xs);">辅助文字、徽章</td></tr>
+            <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: var(--space-2);">--text-sm</td><td style="padding: var(--space-2);">14px</td><td style="padding: var(--space-2); font-size: var(--text-sm);">正文、按钮</td></tr>
+            <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: var(--space-2);">--text-base</td><td style="padding: var(--space-2);">16px</td><td style="padding: var(--space-2); font-size: var(--text-base);">输入框、卡片正文</td></tr>
+            <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: var(--space-2);">--text-lg</td><td style="padding: var(--space-2);">18px</td><td style="padding: var(--space-2); font-size: var(--text-lg);">卡片标题</td></tr>
+            <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: var(--space-2);">--text-xl</td><td style="padding: var(--space-2);">20px</td><td style="padding: var(--space-2); font-size: var(--text-xl);">页面大标题</td></tr>
+            <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: var(--space-2);">--text-2xl</td><td style="padding: var(--space-2);">24px</td><td style="padding: var(--space-2); font-size: var(--text-2xl);">hero 数字</td></tr>
+            <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: var(--space-2); font-weight: var(--font-bold); color: var(--color-primary);">--text-3xl</td><td style="padding: var(--space-2);">30px</td><td style="padding: var(--space-2); font-size: var(--text-3xl); font-weight: var(--font-bold);">85</td></tr>
+            <tr><td style="padding: var(--space-2); font-weight: var(--font-bold); color: var(--color-text-muted);">--text-4xl</td><td style="padding: var(--space-2);">36px</td><td style="padding: var(--space-2); font-size: var(--text-4xl); font-weight: var(--font-bold);">AI</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 字重演示 -->
+      <div class="card mb-4">
+        <div class="card-header">
+          <h3 class="card-title">字重</h3>
+        </div>
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center gap-3"><span class="text-xs text-muted shrink-0" style="width: 80px;">400 normal</span><span style="font-weight: var(--font-normal); font-size: var(--text-base);">正文默认字重</span></div>
+          <div class="flex items-center gap-3"><span class="text-xs text-muted shrink-0" style="width: 80px;">500 medium</span><span style="font-weight: var(--font-medium); font-size: var(--text-base);">次级标题、tab</span></div>
+          <div class="flex items-center gap-3"><span class="text-xs text-muted shrink-0" style="width: 80px;">600 semibold</span><span style="font-weight: var(--font-semibold); font-size: var(--text-base);">按钮、卡片标题</span></div>
+          <div class="flex items-center gap-3"><span class="text-xs text-muted shrink-0" style="width: 80px;">700 bold</span><span style="font-weight: var(--font-bold); font-size: var(--text-base);">大数字、hero 文字</span></div>
+        </div>
+      </div>
+
+      <!-- 行高演示 -->
+      <div class="card mb-4">
+        <div class="card-header">
+          <h3 class="card-title">行高</h3>
+        </div>
+        <div class="flex flex-col gap-3">
+          <div><span class="text-xs text-muted">1.25 tight — 数字、徽章</span><p style="line-height: var(--leading-tight); font-size: var(--text-sm);">匹配度 85%，技能覆盖 90%</p></div>
+          <div><span class="text-xs text-muted">1.375 snug — 标题</span><p style="line-height: var(--leading-snug); font-size: var(--text-lg); font-weight: var(--font-semibold);">高级Java工程师</p></div>
+          <div><span class="text-xs text-muted">1.5 normal — 默认正文</span><p style="line-height: var(--leading-normal); font-size: var(--text-sm);">这是一段默认正文，用于按钮标签和常规 UI 文字。</p></div>
+          <div><span class="text-xs text-muted">1.625 relaxed — AI 输出</span><p style="line-height: var(--leading-relaxed); font-size: var(--text-sm);">我有5年Java开发经验，主导过电商系统从0到1的架构设计，熟悉微服务、分布式系统。</p></div>
+          <div><span class="text-xs text-muted">1.75 loose — empty state</span><p style="line-height: var(--leading-loose); font-size: var(--text-sm); text-align: center; color: var(--color-text-muted);">先抓取 JD，然后我们开始分析</p></div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           §9.3 圆角与阴影演示
+           ============================================================ -->
+      <hr class="mock-divider">
+      <div class="mock-section-title">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+        圆角 &amp; 阴影
+      </div>
+
+      <div class="card mb-4">
+        <div class="card-header"><h3 class="card-title">圆角</h3></div>
+        <div class="flex gap-3 flex-wrap items-end">
+          <div style="width: 48px; height: 48px; background: var(--gradient-primary-soft); border: 1px solid var(--color-border); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: var(--text-xs); color: var(--color-primary);">8</div>
+          <div style="width: 48px; height: 48px; background: var(--gradient-primary-soft); border: 1px solid var(--color-border); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: var(--text-xs); color: var(--color-primary);">12</div>
+          <div style="width: 48px; height: 48px; background: var(--gradient-primary-soft); border: 1px solid var(--color-border); border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center; font-size: var(--text-xs); color: var(--color-primary);">16</div>
+          <div style="width: 48px; height: 48px; background: var(--gradient-primary-soft); border: 1px solid var(--color-border); border-radius: var(--radius-xl); display: flex; align-items: center; justify-content: center; font-size: var(--text-xs); color: var(--color-primary);">18</div>
+          <div style="width: 48px; height: 48px; background: var(--gradient-primary-soft); border: 1px solid var(--color-border); border-radius: var(--radius-2xl); display: flex; align-items: center; justify-content: center; font-size: var(--text-xs); color: var(--color-primary);">24</div>
+          <div style="width: 48px; height: 48px; background: var(--gradient-primary-soft); border: 1px solid var(--color-border); border-radius: var(--radius-3xl); display: flex; align-items: center; justify-content: center; font-size: var(--text-xs); color: var(--color-primary);">32</div>
+          <div style="width: 48px; height: 48px; background: var(--gradient-primary); border-radius: var(--radius-full); display: flex; align-items: center; justify-content: center; font-size: var(--text-xs); color: white;">pill</div>
+        </div>
+      </div>
+
+      <div class="card mb-4">
+        <div class="card-header"><h3 class="card-title">阴影（紫调 + 中性）</h3></div>
+        <div class="flex gap-4 flex-wrap">
+          <div style="width: 72px; height: 72px; background: white; border-radius: var(--radius-md); box-shadow: var(--shadow-sm); display: flex; align-items: center; justify-content: center; font-size: var(--text-xs);">sm</div>
+          <div style="width: 72px; height: 72px; background: white; border-radius: var(--radius-md); box-shadow: var(--shadow-md); display: flex; align-items: center; justify-content: center; font-size: var(--text-xs);">md</div>
+          <div style="width: 72px; height: 72px; background: white; border-radius: var(--radius-md); box-shadow: var(--shadow-lg); display: flex; align-items: center; justify-content: center; font-size: var(--text-xs);">lg</div>
+          <div style="width: 72px; height: 72px; background: white; border-radius: var(--radius-md); box-shadow: var(--shadow-sm-neutral); display: flex; align-items: center; justify-content: center; font-size: var(--text-xs); color: var(--color-text-muted);">sm-n</div>
+          <div style="width: 72px; height: 72px; background: white; border-radius: var(--radius-md); box-shadow: var(--shadow-md-neutral); display: flex; align-items: center; justify-content: center; font-size: var(--text-xs); color: var(--color-text-muted);">md-n</div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           §9.4 动效曲线演示
+           ============================================================ -->
+      <hr class="mock-divider">
+      <div class="mock-section-title">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+        动效曲线
+      </div>
+
+      <div class="card mb-6">
+        <div class="card-header"><h3 class="card-title">4 曲线 + 5 时长</h3></div>
+        <div class="flex flex-col gap-3">
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-muted shrink-0" style="width: 100px;">standard</span>
+            <div style="width: 120px; height: 24px; background: var(--gradient-primary-soft); border-radius: var(--radius-sm); position: relative; overflow: hidden;">
+              <div id="demo-standard" style="width: 24px; height: 24px; background: var(--gradient-primary); border-radius: var(--radius-sm); position: absolute; left: 0; transition: left var(--duration-slow) var(--ease-standard);"></div>
+            </div>
+            <span class="text-xs text-muted">0.4, 0, 0.2, 1</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-muted shrink-0" style="width: 100px;">decelerate</span>
+            <div style="width: 120px; height: 24px; background: var(--gradient-blue-soft); border-radius: var(--radius-sm); position: relative; overflow: hidden;">
+              <div id="demo-decelerate" style="width: 24px; height: 24px; background: var(--gradient-blue); border-radius: var(--radius-sm); position: absolute; left: 0; transition: left var(--duration-slow) var(--ease-decelerate);"></div>
+            </div>
+            <span class="text-xs text-muted">0, 0, 0.2, 1</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-muted shrink-0" style="width: 100px;">accelerate</span>
+            <div style="width: 120px; height: 24px; background: var(--gradient-emerald-soft); border-radius: var(--radius-sm); position: relative; overflow: hidden;">
+              <div id="demo-accelerate" style="width: 24px; height: 24px; background: var(--gradient-emerald); border-radius: var(--radius-sm); position: absolute; left: 0; transition: left var(--duration-slow) var(--ease-accelerate);"></div>
+            </div>
+            <span class="text-xs text-muted">0.4, 0, 1, 1</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-muted shrink-0" style="width: 100px;">spring</span>
+            <div style="width: 120px; height: 24px; background: var(--gradient-amber-soft); border-radius: var(--radius-sm); position: relative; overflow: hidden;">
+              <div id="demo-spring" style="width: 24px; height: 24px; background: var(--gradient-amber); border-radius: var(--radius-sm); position: absolute; left: 0; transition: left var(--duration-slow) var(--ease-spring);"></div>
+            </div>
+            <span class="text-xs text-muted">0.34, 1.56, 0.64, 1</span>
+          </div>
+        </div>
+        <p class="text-xs text-muted mt-3">点击下方按钮播放动画</p>
+        <button class="btn-secondary mt-2" onclick="playMotionDemo()" style="padding: 6px 12px; font-size: var(--text-xs);">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          播放
+        </button>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast">操作成功</div>
+
+  <script>
+    // Toast demo
+    function showToast(message, type) {
+      var toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = 'toast toast-' + (type || 'success') + ' toast-show';
+      setTimeout(function() {
+        toast.classList.remove('toast-show');
+      }, 2000);
+    }
+
+    // Tab switching demo
+    document.querySelectorAll('.tab-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.tab-btn').forEach(function(b) {
+          b.classList.remove('active');
+          b.setAttribute('aria-selected', 'false');
+          b.setAttribute('tabindex', '-1');
+        });
+        btn.classList.add('active');
+        btn.setAttribute('aria-selected', 'true');
+        btn.setAttribute('tabindex', '0');
+      });
+    });
+
+    // Motion demo
+    function playMotionDemo() {
+      var ids = ['demo-standard', 'demo-decelerate', 'demo-accelerate', 'demo-spring'];
+      ids.forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) {
+          el.style.left = '0px';
+          // Force reflow
+          el.offsetWidth;
+          el.style.left = '96px';
+        }
+      });
+      // Reset after animation
+      setTimeout(function() {
+        ids.forEach(function(id) {
+          var el = document.getElementById(id);
+          if (el) el.style.left = '0px';
+        });
+      }, 1200);
+    }
+
+    // Auto toast on load
+    setTimeout(function() { showToast('V1.3 UI Redesign Mock 已加载', 'success'); }, 500);
+  </script>
+</body>
+</html>

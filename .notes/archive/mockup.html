@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Boss直聘求职 AI 助手 - V2.0 UI 预览</title>
+<style>
+  /* ====================== 设计 Tokens ====================== */
+  :root[data-theme="light"] {
+    --bg-base: linear-gradient(135deg, #fef3e2 0%, #fce7f3 50%, #e0e7ff 100%);
+    --bg-card: rgba(255, 255, 255, 0.72);
+    --bg-card-hover: rgba(255, 255, 255, 0.92);
+    --bg-glass: rgba(255, 255, 255, 0.55);
+    --fg-primary: #1e293b;
+    --fg-secondary: #64748b;
+    --fg-muted: #94a3b8;
+    --border: rgba(226, 232, 240, 0.8);
+    --accent: #667eea;
+    --accent-2: #764ba2;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --shadow-sm: 0 2px 8px 0 rgba(102, 126, 234, 0.08);
+    --shadow-md: 0 8px 24px 0 rgba(102, 126, 234, 0.12);
+    --shadow-lg: 0 16px 40px 0 rgba(102, 126, 234, 0.18);
+  }
+  :root[data-theme="dark"] {
+    --bg-base: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%);
+    --bg-card: rgba(30, 41, 59, 0.72);
+    --bg-card-hover: rgba(30, 41, 59, 0.92);
+    --bg-glass: rgba(15, 23, 42, 0.55);
+    --fg-primary: #f1f5f9;
+    --fg-secondary: #cbd5e1;
+    --fg-muted: #94a3b8;
+    --border: rgba(71, 85, 105, 0.6);
+    --accent: #818cf8;
+    --accent-2: #a78bfa;
+    --success: #34d399;
+    --warning: #fbbf24;
+    --danger: #f87171;
+    --shadow-sm: 0 2px 8px 0 rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 8px 24px 0 rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 16px 40px 0 rgba(0, 0, 0, 0.5);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  body {
+    background: var(--bg-base);
+    color: var(--fg-primary);
+    min-height: 100vh;
+    padding: 24px;
+    transition: background 0.3s ease, color 0.3s ease;
+  }
+
+  /* ====================== 顶部控制栏 ====================== */
+  .topbar {
+    max-width: 1200px;
+    margin: 0 auto 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    background: var(--bg-card);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow-sm);
+  }
+  .topbar h1 { font-size: 18px; font-weight: 700; }
+  .topbar .subtitle { font-size: 12px; color: var(--fg-muted); margin-left: 8px; }
+  .topbar-actions { display: flex; gap: 8px; }
+  .topbar-btn {
+    padding: 8px 14px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--fg-primary);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .topbar-btn:hover {
+    background: var(--bg-card-hover);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sm);
+  }
+  .topbar-btn.active {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+    color: white;
+    border-color: transparent;
+  }
+
+  /* ====================== 主舞台：模拟侧边栏 ====================== */
+  .stage {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 400px 1fr;
+    gap: 32px;
+    align-items: start;
+  }
+  .sidepanel {
+    width: 400px;
+    background: var(--bg-card);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    box-shadow: var(--shadow-md);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sidepanel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 8px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .logo-icon {
+    width: 24px; height: 24px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 14px;
+    box-shadow: 0 2px 6px 0 rgba(102, 126, 234, 0.4);
+  }
+  .header-actions { display: flex; gap: 4px; }
+  .icon-btn {
+    width: 32px; height: 32px;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    color: var(--fg-secondary);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .icon-btn:hover {
+    background: var(--bg-card-hover);
+    color: var(--fg-primary);
+  }
+
+  /* ====================== Bento 卡片 ====================== */
+  .bento-card {
+    background: var(--bg-card);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+  }
+  .bento-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    background: var(--bg-card-hover);
+  }
+  .bento-card-large { grid-column: span 2; }
+  .bento-card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .bento-card-title {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 600;
+  }
+  .bento-card-icon {
+    font-size: 16px;
+  }
+  .bento-card-meta {
+    font-size: 11px; color: var(--fg-muted);
+  }
+
+  /* ====================== 匹配度卡片 ====================== */
+  .match-score {
+    text-align: center;
+    padding: 8px 0 12px;
+  }
+  .match-score-value {
+    font-size: 48px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    line-height: 1;
+    letter-spacing: -2px;
+  }
+  .match-score-suffix {
+    font-size: 14px;
+    color: var(--fg-muted);
+    font-weight: 500;
+    margin-left: 2px;
+  }
+  .match-skills {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 8px;
+  }
+  .skill-chip {
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .skill-have { background: rgba(16, 185, 129, 0.15); color: var(--success); }
+  .skill-partial { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
+  .skill-miss { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+  .match-actions {
+    display: flex; gap: 8px; margin-top: 12px;
+  }
+  .btn {
+    flex: 1;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+    color: white;
+    box-shadow: 0 2px 8px 0 rgba(102, 126, 234, 0.3);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px 0 rgba(102, 126, 234, 0.4); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--fg-secondary);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { background: var(--bg-card-hover); color: var(--fg-primary); }
+
+  /* ====================== 便利贴 ====================== */
+  .sticky-list {
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .sticky-item {
+    padding: 8px 10px;
+    background: linear-gradient(135deg, rgba(254, 243, 199, 0.6) 0%, rgba(253, 230, 138, 0.4) 100%);
+    border-radius: 10px;
+    font-size: 11px;
+    line-height: 1.4;
+    border-left: 3px solid var(--warning);
+  }
+  :root[data-theme="dark"] .sticky-item {
+    background: linear-gradient(135deg, rgba(120, 53, 15, 0.3) 0%, rgba(146, 64, 14, 0.2) 100%);
+  }
+  .sticky-q { color: var(--fg-secondary); font-size: 10px; }
+  .sticky-a { color: var(--fg-primary); font-weight: 500; margin-top: 2px; }
+
+  /* ====================== 沟通统计 ====================== */
+  .stat-row {
+    display: flex; justify-content: space-around; padding: 8px 0;
+  }
+  .stat-block { text-align: center; }
+  .stat-value { font-size: 22px; font-weight: 800; color: var(--fg-primary); }
+  .stat-label { font-size: 10px; color: var(--fg-muted); margin-top: 2px; }
+  .stat-trend {
+    display: flex; align-items: end; justify-content: space-between;
+    height: 36px; padding: 0 4px; margin-top: 8px;
+  }
+  .trend-bar {
+    width: 8px;
+    background: linear-gradient(to top, var(--accent), var(--accent-2));
+    border-radius: 4px;
+    transition: all 0.3s;
+  }
+
+  /* ====================== 提示条 ====================== */
+  .setup-banner {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
+    border: 1px solid #c4b5fd;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  :root[data-theme="dark"] .setup-banner {
+    background: linear-gradient(135deg, rgba(91, 33, 182, 0.2) 0%, rgba(124, 58, 237, 0.15) 100%);
+    border-color: rgba(167, 139, 250, 0.4);
+  }
+  .setup-banner:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+  .setup-banner-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 16px; flex-shrink: 0;
+  }
+  .setup-banner-text { flex: 1; }
+  .setup-banner-title { font-size: 12px; font-weight: 700; color: #5b21b6; }
+  :root[data-theme="dark"] .setup-banner-title { color: #c4b5fd; }
+  .setup-banner-sub { font-size: 10px; color: #7c3aed; margin-top: 2px; }
+  :root[data-theme="dark"] .setup-banner-sub { color: #a78bfa; }
+
+  /* ====================== 玻璃拟态浮层（设置入口）====================== */
+  .glass-overlay {
+    position: relative;
+    padding: 12px 14px;
+    background: var(--bg-glass);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    display: flex; align-items: center; gap: 10px;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+  .glass-overlay:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+  .glass-overlay-icon {
+    width: 36px; height: 36px;
+    background: var(--bg-card);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  /* ====================== 右侧说明栏 ====================== */
+  .legend {
+    background: var(--bg-card);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .legend h2 { font-size: 16px; margin-bottom: 12px; }
+  .legend h3 { font-size: 13px; margin: 14px 0 6px; color: var(--fg-secondary); }
+  .legend ul { padding-left: 20px; font-size: 12px; line-height: 1.8; color: var(--fg-secondary); }
+  .legend code {
+    padding: 1px 6px;
+    background: var(--bg-card-hover);
+    border-radius: 4px;
+    font-size: 11px;
+  }
+  .preview-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 6px; margin: 8px 0;
+  }
+  .preview-cell {
+    aspect-ratio: 1;
+    background: var(--bg-card-hover);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: var(--fg-muted);
+  }
+</style>
+</head>
+<body>
+
+<!-- 顶部控制栏 -->
+<div class="topbar">
+  <div>
+    <h1>Boss直聘求职 AI 助手 <span class="subtitle">V2.0 UI 预览</span></h1>
+  </div>
+  <div class="topbar-actions">
+    <button class="topbar-btn" onclick="toggleTheme()">☾ 切换主题</button>
+    <button class="topbar-btn active">紫渐变（当前）</button>
+    <button class="topbar-btn" disabled>商务 / 极简（待选）</button>
+  </div>
+</div>
+
+<!-- 主舞台 -->
+<div class="stage">
+
+  <!-- 模拟侧边栏 400px 宽 -->
+  <div class="sidepanel">
+
+    <!-- Header -->
+    <div class="sidepanel-header">
+      <div class="logo">
+        <div class="logo-icon">B</div>
+        <span>Boss 助手</span>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" title="主题">☾</button>
+        <button class="icon-btn" title="设置">⚙</button>
+      </div>
+    </div>
+
+    <!-- 提示条（用户未配置时显示）-->
+    <div class="setup-banner">
+      <div class="setup-banner-icon">⚡</div>
+      <div class="setup-banner-text">
+        <div class="setup-banner-title">开启智能匹配 · 2 步搞定</div>
+        <div class="setup-banner-sub">① 配置 API Key &nbsp; ② 上传简历</div>
+      </div>
+    </div>
+
+    <!-- Bento 大卡：匹配度 -->
+    <div class="bento-card">
+      <div class="bento-card-header">
+        <div class="bento-card-title">
+          <span class="bento-card-icon">🎯</span>
+          <span>高级前端工程师 · 字节跳动</span>
+        </div>
+      </div>
+      <div class="match-score">
+        <div class="match-score-value">85<span class="match-score-suffix">%</span></div>
+        <div class="match-skills">
+          <span class="skill-chip skill-have">✓ React 5y</span>
+          <span class="skill-chip skill-have">✓ TypeScript</span>
+          <span class="skill-chip skill-partial">~ 微服务</span>
+          <span class="skill-chip skill-miss">✗ 团队管理</span>
+        </div>
+      </div>
+      <div class="match-actions">
+        <button class="btn btn-primary">📋 复制卡片</button>
+        <button class="btn btn-ghost">💾 下载</button>
+        <button class="btn btn-ghost">🔄</button>
+      </div>
+    </div>
+
+    <!-- Bento 中卡：便利贴 + 沟通统计（并排）-->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+      <div class="bento-card">
+        <div class="bento-card-header">
+          <div class="bento-card-title">
+            <span class="bento-card-icon">📝</span>
+            <span>便利贴</span>
+          </div>
+          <div class="bento-card-meta">8 条</div>
+        </div>
+        <div class="sticky-list">
+          <div class="sticky-item">
+            <div class="sticky-q">Q: 为什么离职？</div>
+            <div class="sticky-a">A: 团队缩编，业务调整</div>
+          </div>
+          <div class="sticky-item">
+            <div class="sticky-q">Q: 介绍下你</div>
+            <div class="sticky-a">A: 5 年前端，主攻 React</div>
+          </div>
+        </div>
+      </div>
+      <div class="bento-card">
+        <div class="bento-card-header">
+          <div class="bento-card-title">
+            <span class="bento-card-icon">📊</span>
+            <span>沟通统计</span>
+          </div>
+          <div class="bento-card-meta">本周</div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-block">
+            <div class="stat-value">12</div>
+            <div class="stat-label">打招呼</div>
+          </div>
+          <div class="stat-block">
+            <div class="stat-value">5</div>
+            <div class="stat-label">回复</div>
+          </div>
+          <div class="stat-block">
+            <div class="stat-value">2</div>
+            <div class="stat-label">面试</div>
+          </div>
+        </div>
+        <div class="stat-trend">
+          <div class="trend-bar" style="height: 30%"></div>
+          <div class="trend-bar" style="height: 50%"></div>
+          <div class="trend-bar" style="height: 40%"></div>
+          <div class="trend-bar" style="height: 70%"></div>
+          <div class="trend-bar" style="height: 60%"></div>
+          <div class="trend-bar" style="height: 90%"></div>
+          <div class="trend-bar" style="height: 80%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 玻璃拟态浮层示例：设置入口 -->
+    <div class="glass-overlay">
+      <div class="glass-overlay-icon">⚙</div>
+      <div style="flex: 1;">
+        <div style="font-size: 12px; font-weight: 600;">设置</div>
+        <div style="font-size: 10px; color: var(--fg-muted); margin-top: 2px;">提示词 · 模型 · 主题</div>
+      </div>
+      <div style="color: var(--fg-muted);">→</div>
+    </div>
+
+  </div>
+
+  <!-- 右侧说明栏 -->
+  <div class="legend">
+    <h2>📐 V2.0 设计要点</h2>
+    <h3>🎨 视觉升级</h3>
+    <ul>
+      <li><b>Bento Grid</b>：不对称卡片网格，主卡大、信息卡小</li>
+      <li><b>玻璃拟态（选择性）</b>：仅用于浮层和模态，避免影响可读性</li>
+      <li><b>渐变文本</b>：匹配度数字用渐变 <code>bg-clip: text</code></li>
+      <li><b>微交互</b>：hover 上浮 + 阴影加深 + 0.2s 过渡</li>
+    </ul>
+
+    <h3>🌓 暗色模式</h3>
+    <ul>
+      <li>默认跟随系统 <code>prefers-color-scheme</code></li>
+      <li>点击右上角 ☾ 可手动切换（已加）</li>
+      <li>颜色对比度全部 ≥ 4.5:1（WCAG AA）</li>
+    </ul>
+
+    <h3>🧩 5 个核心模块</h3>
+    <ul>
+      <li><b>提示条</b>：紫色渐变，2 步引导</li>
+      <li><b>匹配度大卡</b>：大数字 + 技能 chip + 三按钮</li>
+      <li><b>便利贴</b>：黄色便签纸质感（亮）/ 暖色暗调（暗）</li>
+      <li><b>沟通统计</b>：3 个数字 + 7 天趋势柱状图</li>
+      <li><b>设置入口</b>：玻璃拟态浮层</li>
+    </ul>
+
+    <h3>🔍 可调点（看效果后告诉我）</h3>
+    <ul>
+      <li>主色：紫渐变 / 蓝 / 绿 / 暖橙</li>
+      <li>暗色调：深空蓝（当前）/ 纯黑 / 深灰</li>
+      <li>卡片圆角：18px（当前）/ 12px / 24px</li>
+      <li>是否保留"小清新"基调</li>
+    </ul>
+
+    <h3>🛠️ 技术说明</h3>
+    <ul>
+      <li>纯 CSS Variables 主题切换，零运行时</li>
+      <li>无外部字体，使用系统字体栈</li>
+      <li>400px 侧边栏宽度（与 Chrome Side Panel 规范一致）</li>
+      <li>微动画用 <code>transition</code>，无 JS 动画</li>
+    </ul>
+  </div>
+
+</div>
+
+<script>
+  function toggleTheme() {
+    const html = document.documentElement;
+    const current = html.getAttribute('data-theme');
+    html.setAttribute('data-theme', current === 'light' ? 'dark' : 'light');
+  }
+</script>
+</body>
+</html>

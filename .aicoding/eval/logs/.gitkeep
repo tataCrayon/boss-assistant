@@ -1,0 +1,4 @@
+# 保留此文件以确保目录被 Git 跟踪。
+# 观测日志由 `eval-observer` 规则触发 Sub Agent 生成。
+# 文件命名格式：`YYYYMMDD_HHmm_{任务简述}.md`
+# 模板参考：[../log-template.md](../log-template.md)

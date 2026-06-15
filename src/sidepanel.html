@@ -1,0 +1,2590 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>AI求职助手</title>
+        <script src="/lib/html-to-image.min.js"></script>
+        <link rel="stylesheet" href="styles/tokens.css" />
+        <link rel="stylesheet" href="styles/base.css" />
+        <link rel="stylesheet" href="styles/components.css" />
+    </head>
+    <body>
+        <div id="app" class="flex flex-col h-screen">
+            <!-- Header（玻璃质感）-->
+            <div class="app-header">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="logo-icon">
+                            <svg
+                                width="20"
+                                height="20"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2.4"
+                            >
+                                <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                                <path d="M2 17l10 5 10-5"></path>
+                                <path d="M2 12l10 5 10-5"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-base font-bold" style="color: var(--text-primary)">
+                                AI求职助手
+                            </h1>
+                        </div>
+                    </div>
+                    <button id="btn-open-settings" class="btn-settings">
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                        >
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path
+                                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"
+                            ></path>
+                        </svg>
+                        设置
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tab 导航（pill 风格）— V1.3 P0-1：4 tab → 6 tab -->
+            <div id="tab-nav" class="tab-nav" role="tablist" aria-label="功能导航">
+                <button
+                    id="tab-analysis"
+                    class="tab-btn active"
+                    role="tab"
+                    aria-selected="true"
+                    aria-controls="panel-analysis"
+                    tabindex="0"
+                >
+                    <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="M3 3v18h18" />
+                        <path d="M7 16V11" />
+                        <path d="M12 16V8" />
+                        <path d="M17 16V13" />
+                    </svg>
+                    岗位分析
+                </button>
+                <button
+                    id="tab-sticky-notes"
+                    class="tab-btn"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="panel-sticky-notes"
+                    tabindex="-1"
+                >
+                    <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                        <polyline points="14 2 14 8 20 8" />
+                        <line x1="16" y1="13" x2="8" y2="13" />
+                        <line x1="16" y1="17" x2="8" y2="17" />
+                    </svg>
+                    便利贴
+                </button>
+                <button
+                    id="tab-diagnosis"
+                    class="tab-btn"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="panel-diagnosis"
+                    tabindex="-1"
+                >
+                    <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="m21 21-4.3-4.3" />
+                    </svg>
+                    诊断中心
+                </button>
+                <button
+                    id="tab-records"
+                    class="tab-btn"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="panel-records"
+                    tabindex="-1"
+                >
+                    <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path
+                            d="M2 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7z"
+                        />
+                    </svg>
+                    分析记录
+                </button>
+                <button
+                    id="tab-batch"
+                    class="tab-btn"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="panel-batch"
+                    tabindex="-1"
+                >
+                    <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <rect x="3" y="3" width="8" height="8" rx="1" />
+                        <rect x="13" y="3" width="8" height="8" rx="1" />
+                        <rect x="3" y="13" width="8" height="8" rx="1" />
+                        <rect x="13" y="13" width="8" height="8" rx="1" />
+                    </svg>
+                    列表批量
+                </button>
+                <!-- 更多菜单（收纳低频功能） -->
+                <div class="more-wrap" style="position: relative">
+                    <button
+                        id="tab-more"
+                        class="tab-btn tab-btn-more"
+                        aria-haspopup="true"
+                        aria-expanded="false"
+                        aria-label="更多功能"
+                        title="更多功能"
+                    >
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <circle cx="12" cy="5" r="2" />
+                            <circle cx="12" cy="12" r="2" />
+                            <circle cx="12" cy="19" r="2" />
+                        </svg>
+                        更多
+                    </button>
+                    <div
+                        id="more-menu"
+                        class="more-menu hidden"
+                        role="menu"
+                        aria-labelledby="tab-more"
+                    >
+                        <button class="more-menu-item" role="menuitem" data-tab="research">
+                            <svg
+                                width="14"
+                                height="14"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M2 22h20" />
+                                <path d="M4 22V4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v18" />
+                                <path d="M10 6h4" />
+                                <path d="M10 10h4" />
+                                <path d="M10 14h4" />
+                                <path d="M10 18h4" />
+                            </svg>
+                            公司研究
+                        </button>
+                        <button class="more-menu-item" role="menuitem" data-tab="settings">
+                            <svg
+                                width="14"
+                                height="14"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    d="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8L12 14.6 6.9 18.2l1.9-5.8L3.9 8.8H10z"
+                                />
+                            </svg>
+                            提示设置
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 1: 岗位分析（原 panel-match，V1.3 P0-1 重命名） -->
+            <div
+                id="panel-analysis"
+                class="flex-1 overflow-y-auto p-4"
+                role="tabpanel"
+                aria-labelledby="tab-analysis"
+            >
+                <!-- Setup Banner — Liquid Glass 风格 -->
+                <div
+                    id="setup-banner"
+                    class="hidden liquid-glass-banner mb-4"
+                    style="
+                        background-image: linear-gradient(
+                            135deg,
+                            rgba(139, 92, 246, 0.35) 0%,
+                            rgba(124, 58, 237, 0.25) 50%,
+                            rgba(99, 102, 241, 0.3) 100%
+                        );
+                    "
+                >
+                    <div class="flex items-start gap-3" style="position: relative; z-index: 1">
+                        <div class="glass-orb">
+                            <svg
+                                width="18"
+                                height="18"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="#fff"
+                                stroke-width="2.2"
+                            >
+                                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+                            </svg>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span
+                                    class="text-sm font-bold"
+                                    style="color: white; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.15)"
+                                    >开启智能匹配</span
+                                >
+                                <span
+                                    class="text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                                    style="
+                                        background: rgba(255, 255, 255, 0.2);
+                                        color: rgba(255, 255, 255, 0.9);
+                                        backdrop-filter: blur(4px);
+                                    "
+                                    >2 步搞定</span
+                                >
+                            </div>
+                            <p
+                                id="setup-text"
+                                class="text-xs mb-3"
+                                style="color: rgba(255, 255, 255, 0.85); line-height: 1.5"
+                            ></p>
+                            <div class="flex items-center gap-2">
+                                <button id="btn-quick-setup" class="btn-glass-cta">
+                                    <svg
+                                        width="12"
+                                        height="12"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2.4"
+                                        style="
+                                            display: inline-block;
+                                            vertical-align: -1px;
+                                            margin-right: 2px;
+                                        "
+                                    >
+                                        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+                                    </svg>
+                                    立即设置
+                                </button>
+                                <span
+                                    class="text-[11px] flex items-center gap-0.5"
+                                    style="color: rgba(255, 255, 255, 0.7)"
+                                    ><svg
+                                        width="11"
+                                        height="11"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        aria-hidden="true"
+                                    >
+                                        <polygon
+                                            points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"
+                                        /></svg
+                                    >30 秒完成</span
+                                >
+                            </div>
+                            <div class="step-dots">
+                                <span class="step-dot active"></span>
+                                <span class="step-dot"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Page Status -->
+                <div id="page-status" class="py-3 text-center"></div>
+
+                <!-- JD Preview -->
+                <div
+                    id="jd-preview"
+                    class="hidden card p-4 mb-4"
+                    style="background: var(--gradient-indigo-soft); border: 1px solid #c7d2fe"
+                >
+                    <div class="flex items-start gap-3">
+                        <div
+                            class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                            style="background: var(--primary-gradient); color: #fff"
+                        >
+                            <svg
+                                width="20"
+                                height="20"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                            >
+                                <path
+                                    d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                                ></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                                <line x1="16" y1="13" x2="8" y2="13"></line>
+                                <line x1="16" y1="17" x2="8" y2="17"></line>
+                                <polyline points="10 9 9 9 8 9"></polyline>
+                            </svg>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p
+                                class="text-sm font-semibold mb-1 flex items-center gap-1"
+                                style="color: var(--color-primary-hover)"
+                            >
+                                <svg
+                                    width="14"
+                                    height="14"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2.4"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <polyline points="20 6 9 17 4 12" /></svg
+                                >已成功抓取岗位信息
+                            </p>
+                            <p
+                                id="jd-title"
+                                class="text-sm"
+                                style="color: var(--color-primary)"
+                            ></p>
+                            <p
+                                id="jd-meta"
+                                class="text-xs mt-0.5"
+                                style="color: var(--color-text-muted)"
+                            ></p>
+                            <!-- 可折叠：抓取内容预览（让用户确认抓对了） -->
+                            <details id="jd-content-details" class="mt-2" style="font-size: 12px">
+                                <summary
+                                    class="cursor-pointer select-none flex items-center gap-1.5"
+                                    style="
+                                        color: var(--color-primary);
+                                        font-weight: 500;
+                                        outline: none;
+                                    "
+                                >
+                                    <svg
+                                        width="13"
+                                        height="13"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.8"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        aria-hidden="true"
+                                    >
+                                        <path
+                                            d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                                        />
+                                        <polyline points="14 2 14 8 20 8" />
+                                        <line x1="16" y1="13" x2="8" y2="13" />
+                                        <line x1="16" y1="17" x2="8" y2="17" /></svg
+                                    >查看抓取到的 JD 全文
+                                </summary>
+                                <div
+                                    id="jd-content"
+                                    class="mt-2 p-2.5 rounded-md"
+                                    style="
+                                        background: rgba(255, 255, 255, 0.7);
+                                        max-height: 240px;
+                                        overflow: auto;
+                                        white-space: pre-wrap;
+                                        word-break: break-word;
+                                        color: var(--color-text-secondary);
+                                        line-height: 1.6;
+                                    "
+                                ></div>
+                                <p class="mt-1 text-xs" style="color: var(--color-text-muted)">
+                                    抓取位置：<span
+                                        id="jd-source-selector"
+                                        class="font-mono"
+                                    ></span>
+                                    · 可在「设置 → 调试控制台」查看完整日志
+                                </p>
+                            </details>
+                            <!-- V3.5 新增：AI 智能排版按钮（让 JD 展示更清晰） -->
+                            <div class="flex gap-2 mt-2">
+                                <button
+                                    id="btn-ai-format-jd"
+                                    class="flex-1 whitespace-nowrap"
+                                    style="
+                                        padding: 6px 10px;
+                                        font-size: 12px;
+                                        border-radius: 8px;
+                                        border: none;
+                                        background: var(--gradient-violet);
+                                        color: #fff;
+                                        font-weight: 500;
+                                        display: flex;
+                                        align-items: center;
+                                        justify-content: center;
+                                        gap: 4px;
+                                    "
+                                >
+                                    <svg
+                                        width="13"
+                                        height="13"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        aria-hidden="true"
+                                    >
+                                        <path
+                                            d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4-6.2-4.5-6.2 4.5 2.4-7.4L2 9.4h7.6z"
+                                        />
+                                    </svg>
+                                    AI 智能排版
+                                </button>
+                                <button
+                                    id="btn-toggle-formatted-jd"
+                                    class="hidden whitespace-nowrap"
+                                    style="
+                                        padding: 6px 10px;
+                                        font-size: 12px;
+                                        border-radius: 8px;
+                                        border: 1px solid #c7d2fe;
+                                        background: rgba(255, 255, 255, 0.5);
+                                        color: var(--color-primary);
+                                    "
+                                >
+                                    <svg
+                                        width="12"
+                                        height="12"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.8"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        aria-hidden="true"
+                                        style="
+                                            display: inline-block;
+                                            vertical-align: -2px;
+                                            margin-right: 2px;
+                                        "
+                                    >
+                                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                                        <path
+                                            d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+                                        /></svg
+                                    >显示整理版
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- V3.5 新增：AI 整理版 JD 展示卡（分段 + 列表） -->
+                <div
+                    id="jd-formatted"
+                    class="hidden card p-4 mb-4"
+                    style="background: var(--gradient-purple-soft); border: 1px solid #d8b4fe"
+                >
+                    <div class="flex items-center justify-between mb-3">
+                        <h3
+                            class="text-sm font-bold flex items-center gap-1.5"
+                            style="color: var(--color-primary-hover)"
+                        >
+                            <svg
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                            >
+                                <path
+                                    d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4-6.2-4.5-6.2 4.5 2.4-7.4L2 9.4h7.6z"
+                                />
+                            </svg>
+                            <span
+                                style="
+                                    background: var(--gradient-violet);
+                                    -webkit-background-clip: text;
+                                    -webkit-text-fill-color: transparent;
+                                    background-clip: text;
+                                "
+                                >AI 整理版 JD</span
+                            >
+                        </h3>
+                        <button
+                            id="btn-close-formatted-jd"
+                            class="text-xs"
+                            style="
+                                color: var(--color-text-muted);
+                                background: transparent;
+                                border: none;
+                                font-size: 16px;
+                                line-height: 1;
+                            "
+                            title="收起"
+                        >
+                            ×
+                        </button>
+                    </div>
+                    <!-- 岗位亮点（紧凑徽章） -->
+                    <div id="jd-highlights" class="hidden flex flex-wrap gap-1.5 mb-3"></div>
+                    <!-- 分段展示区 -->
+                    <div id="jd-sections" class="space-y-3"></div>
+                    <p class="text-[10px] text-center mt-3">
+                        所有原始信息 · 点 <b>×</b> 收起后查看 ✨
+                    </p>
+                </div>
+
+                <!-- Main Action Button -->
+                <button id="btn-analyze" class="btn-primary w-full mb-4" data-state="idle">
+                    <span class="btn-content">
+                        <svg
+                            width="18"
+                            height="18"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.2"
+                        >
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <path d="M21 21l-4.35-4.35"></path>
+                        </svg>
+                        <span class="btn-text">抓取 JD 并分析匹配度</span>
+                    </span>
+                    <span class="btn-spinner">
+                        <span class="spinner-mini"></span>
+                    </span>
+                </button>
+
+                <!-- Loading State -->
+                <div id="loading" class="hidden text-center py-8">
+                    <div class="loading-spinner mb-4"></div>
+                    <p
+                        id="loading-text"
+                        class="text-sm font-medium"
+                        style="color: var(--text-secondary)"
+                    >
+                        加载中...
+                    </p>
+                </div>
+
+                <!-- Empty State -->
+                <div id="empty-state" class="text-center pt-2">
+                    <p class="text-xs" style="color: var(--text-muted)">
+                        准备就绪，等待抓取岗位信息
+                    </p>
+                </div>
+
+                <!-- Result Area -->
+                <div id="result-area" class="hidden space-y-4">
+                    <!-- 1. 自荐语（核心，最显眼，放最前） -->
+                    <!-- V1.3 P0-2: id="recommend-block" 7 状态机触点容器（state-ui.js）— AI Chat Bubble 风格 -->
+                    <div id="recommend-block" class="ai-chat-bubble">
+                        <div class="ai-chat-header">
+                            <div class="ai-avatar">
+                                <svg
+                                    width="14"
+                                    height="14"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2.4"
+                                >
+                                    <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                                    <path d="M2 17l10 5 10-5"></path>
+                                    <path d="M2 12l10 5 10-5"></path>
+                                </svg>
+                            </div>
+                            <span class="ai-chat-label">AI 生成</span>
+                            <span
+                                id="recommend-score-badge"
+                                class="recommend-score-badge hidden"
+                                data-grade=""
+                                >A · 4.5</span
+                            >
+                        </div>
+                        <div class="ai-chat-body">
+                            <textarea
+                                id="recommend-edit"
+                                class="ai-chat-text"
+                                rows="5"
+                                maxlength="150"
+                                aria-label="自荐语编辑区"
+                                placeholder="AI 生成的自荐语，可手动修改后复制到 Boss 打招呼"
+                                style="
+                                    width: 100%;
+                                    box-sizing: border-box;
+                                    border: none;
+                                    resize: vertical;
+                                    font-family: inherit;
+                                "
+                            ></textarea>
+                        </div>
+                        <!-- 评分详细卡片（V1.2 P0-#3）：4 维度 + 改进建议 -->
+                        <div
+                            id="recommend-score-card"
+                            class="recommend-score-card hidden"
+                            style="
+                                margin-left: 14px;
+                                padding-left: 12px;
+                                border-left: 3px solid transparent;
+                                border-image: var(--primary-gradient) 1;
+                            "
+                        >
+                            <div class="recommend-score-dims">
+                                <div class="recommend-score-dim" data-dim="naturalness">
+                                    <span class="dim-label">自然</span>
+                                    <span class="dim-value">-</span>
+                                </div>
+                                <div class="recommend-score-dim" data-dim="relevance">
+                                    <span class="dim-label">针对</span>
+                                    <span class="dim-value">-</span>
+                                </div>
+                                <div class="recommend-score-dim" data-dim="quantifiability">
+                                    <span class="dim-label">量化</span>
+                                    <span class="dim-value">-</span>
+                                </div>
+                                <div class="recommend-score-dim" data-dim="hook">
+                                    <span class="dim-label">钩子</span>
+                                    <span class="dim-value">-</span>
+                                </div>
+                            </div>
+                            <ul id="recommend-score-issues" class="recommend-score-issues"></ul>
+                        </div>
+                        <!-- 浮动工具条 -->
+                        <div class="ai-chat-toolbar">
+                            <button id="btn-copy-recommend" class="toolbar-btn primary-action">
+                                <svg
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                                    <path
+                                        d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+                                    />
+                                </svg>
+                                复制
+                            </button>
+                            <button id="btn-regenerate-recommend" class="toolbar-btn">
+                                <svg
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <path d="M21 12a9 9 0 1 1-3.5-7.1" />
+                                    <polyline points="21 4 21 9 16 9" />
+                                </svg>
+                                重新生成
+                            </button>
+                            <button id="btn-rate-prompt" class="toolbar-btn">
+                                <svg
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <polygon
+                                        points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+                                    />
+                                </svg>
+                                评分
+                            </button>
+                            <span id="recommend-count" class="toolbar-counter">0/150</span>
+                        </div>
+                    </div>
+
+                    <!-- V1.3 P0-1：3 个诊断 card（待补足 / 技能不足 / 面试准备）已迁移到 panel-diagnosis
+               4 维度评分卡（recommend-score-card）保留在自荐语内，详情见 panel-diagnosis。
+               快捷入口：自荐语下方「查看详细诊断」按钮 -->
+
+                    <!-- 3. 匹配度卡片预览 + 模板切换 -->
+                    <div class="card p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3
+                                class="text-sm font-bold flex items-center gap-1.5"
+                                style="color: var(--text-primary)"
+                            >
+                                <svg
+                                    width="14"
+                                    height="14"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.8"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <circle cx="13.5" cy="6.5" r="1.5" />
+                                    <circle cx="17.5" cy="10.5" r="1.5" />
+                                    <circle cx="8.5" cy="7.5" r="1.5" />
+                                    <circle cx="6.5" cy="12.5" r="1.5" />
+                                    <path
+                                        d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"
+                                    /></svg
+                                >匹配度卡片
+                            </h3>
+                            <span class="text-[10px]" style="color: var(--text-muted)"
+                                >复制到聊天框 · 提升 HR 关注度</span
+                            >
+                        </div>
+                        <div
+                            class="flex items-center gap-1 mb-3 p-1 rounded-xl"
+                            style="background: rgba(255, 255, 255, 0.5)"
+                        >
+                            <button
+                                class="card-style-pill active"
+                                data-style="tech"
+                                style="flex: 1"
+                            >
+                                <svg
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.8"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                    style="
+                                        display: inline-block;
+                                        vertical-align: -2px;
+                                        margin-right: 3px;
+                                    "
+                                >
+                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></svg
+                                >科技
+                            </button>
+                            <button class="card-style-pill" data-style="business" style="flex: 1">
+                                <svg
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.8"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                    style="
+                                        display: inline-block;
+                                        vertical-align: -2px;
+                                        margin-right: 3px;
+                                    "
+                                >
+                                    <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+                                    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /></svg
+                                >商务
+                            </button>
+                            <button class="card-style-pill" data-style="minimal" style="flex: 1">
+                                <svg
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.8"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                    style="
+                                        display: inline-block;
+                                        vertical-align: -2px;
+                                        margin-right: 3px;
+                                    "
+                                >
+                                    <rect x="3" y="3" width="18" height="18" rx="2" /></svg
+                                >极简
+                            </button>
+                        </div>
+                        <!-- 真实 DOM 模板：result-area 内正常显示（用户预览） + 截屏时 JS 临时挪到 body 顶层 -->
+                        <div id="card-template" class="tech">
+                            <div class="card-title" id="card-job-title"></div>
+                            <div class="card-subtitle" id="card-job-meta"></div>
+                            <div class="card-recommend" id="card-recommend"></div>
+                            <div class="card-footer" id="card-footer"></div>
+                        </div>
+                        <div class="flex gap-2 mt-3">
+                            <button id="btn-copy-card" class="btn-primary flex-1" data-state="idle">
+                                <span class="btn-content">
+                                    <svg
+                                        width="15"
+                                        height="15"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                    >
+                                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                                        <circle cx="8.5" cy="8.5" r="1.5" />
+                                        <polyline points="21 15 16 10 5 21" />
+                                    </svg>
+                                    <span class="btn-text">复制卡片图</span>
+                                </span>
+                                <span class="btn-spinner"><span class="spinner-mini"></span></span>
+                            </button>
+                            <button
+                                id="btn-download-card"
+                                class="btn-secondary flex-1"
+                                data-state="idle"
+                            >
+                                <span class="btn-content">
+                                    <svg
+                                        width="15"
+                                        height="15"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                    >
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                        <polyline points="7 10 12 15 17 10" />
+                                        <line x1="12" y1="15" x2="12" y2="3" />
+                                    </svg>
+                                    <span class="btn-text">下载 PNG</span>
+                                </span>
+                                <span class="btn-spinner"><span class="spinner-mini"></span></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 4. 完整分析（折叠区，可选展开） -->
+                    <div class="card p-4">
+                        <details>
+                            <summary
+                                class="cursor-pointer select-none text-sm font-bold flex items-center justify-between"
+                                style="color: var(--text-primary)"
+                            >
+                                <span class="flex items-center gap-1.5 whitespace-nowrap"
+                                    ><svg
+                                        width="13"
+                                        height="13"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.8"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        aria-hidden="true"
+                                    >
+                                        <path
+                                            d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+                                        /></svg
+                                    >完整分析（点击展开）</span
+                                >
+                                <span class="text-[10px]" style="color: var(--text-muted)"
+                                    >原始 AI 输出</span
+                                >
+                            </summary>
+                            <div id="md-render" class="md-content mt-3"></div>
+                        </details>
+                    </div>
+
+                    <!-- 操作 -->
+                    <div class="space-y-2">
+                        <!-- V1.3 P0-1 新增：跳转诊断中心入口（醒目紫色渐变） -->
+                        <button
+                            id="btn-go-diagnosis"
+                            class="btn-primary w-full"
+                            data-state="idle"
+                            style="background: var(--gradient-primary)"
+                        >
+                            <svg
+                                width="15"
+                                height="15"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                            >
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <path d="m21 21-4.3-4.3"></path>
+                            </svg>
+                            <span class="whitespace-nowrap">查看详细诊断</span>
+                        </button>
+                        <button id="btn-copy-text" class="btn-secondary w-full">
+                            <svg
+                                width="15"
+                                height="15"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                            >
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                            </svg>
+                            复制文字
+                        </button>
+                        <div class="flex gap-2">
+                            <button
+                                id="btn-regenerate"
+                                class="btn-primary flex-1"
+                                style="background: var(--primary-gradient)"
+                            >
+                                <svg
+                                    width="15"
+                                    height="15"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <path d="M21 12a9 9 0 1 1-3.5-7.1" />
+                                    <polyline points="21 4 21 9 16 9" />
+                                    <polyline points="3 12 3 17 8 17" />
+                                </svg>
+                                重新生成
+                            </button>
+                            <button id="btn-analyze-again" class="btn-secondary flex-1">
+                                <svg
+                                    width="15"
+                                    height="15"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <path d="M23 4v6h-6" />
+                                    <path d="M1 20v-6h6" />
+                                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10" />
+                                    <path d="M20.49 15A9 9 0 0 1 5.64 18.36L1 14" />
+                                </svg>
+                                重新分析
+                            </button>
+                        </div>
+                        <p class="text-[10px] text-center" style="color: var(--text-muted)">
+                            <svg
+                                width="11"
+                                height="11"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                                style="
+                                    display: inline-block;
+                                    vertical-align: -1px;
+                                    margin-right: 2px;
+                                "
+                            >
+                                <circle cx="12" cy="12" r="10" />
+                                <path d="M12 16v-4" />
+                                <path d="M12 8h.01" /></svg
+                            ><b>重新生成</b>用最新提示词重跑 AI（不重抓 JD）·
+                            <b>重新分析</b>会重新抓取 JD
+                        </p>
+                    </div>
+
+                    <!-- V1.3 P0-1：DOM 调试区已迁移到 panel-settings 底部 -->
+                </div>
+            </div>
+
+            <!-- Tab 2: 诊断中心（V1.3 P0-1 新建，从原 panel-match 移入 4 个诊断区块） -->
+            <div
+                id="panel-diagnosis"
+                class="hidden flex-1 overflow-y-auto p-4"
+                role="tabpanel"
+                aria-labelledby="tab-diagnosis"
+            >
+                <div class="mb-4">
+                    <h2
+                        class="text-base font-bold flex items-center gap-1.5"
+                        style="color: var(--text-primary)"
+                    >
+                        <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <circle cx="11" cy="11" r="7" />
+                            <path d="m21 21-4.3-4.3" /></svg
+                        >诊断中心
+                    </h2>
+                    <p class="text-xs mt-0.5" style="color: var(--text-muted)">
+                        深度诊断匹配度 · 简历差距 · 面试考点
+                    </p>
+                </div>
+
+                <!-- 1. 4 维度评分卡（完整版，id 不同避免与自荐语内 compact 版冲突） -->
+                <div id="diagnosis-score-card" class="card p-4 mb-4">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <h3
+                            class="text-sm font-bold flex items-center gap-1.5"
+                            style="color: var(--text-primary)"
+                        >
+                            <svg
+                                width="14"
+                                height="14"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M3 3v18h18" />
+                                <path d="M7 16V11" />
+                                <path d="M12 16V8" />
+                                <path d="M17 16V13" /></svg
+                            >4 维度评分
+                        </h3>
+                        <span
+                            class="text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                            style="background: var(--gradient-blue-soft); color: var(--color-info)"
+                            >综合质量</span
+                        >
+                    </div>
+                    <div class="recommend-score-dims">
+                        <div class="recommend-score-dim" data-dim="naturalness">
+                            <span class="dim-label">自然</span>
+                            <span class="dim-value">-</span>
+                        </div>
+                        <div class="recommend-score-dim" data-dim="relevance">
+                            <span class="dim-label">针对</span>
+                            <span class="dim-value">-</span>
+                        </div>
+                        <div class="recommend-score-dim" data-dim="quantifiability">
+                            <span class="dim-label">量化</span>
+                            <span class="dim-value">-</span>
+                        </div>
+                        <div class="recommend-score-dim" data-dim="hook">
+                            <span class="dim-label">钩子</span>
+                            <span class="dim-value">-</span>
+                        </div>
+                    </div>
+                    <ul id="diagnosis-score-issues" class="recommend-score-issues"></ul>
+                </div>
+
+                <!-- 2. 4 维度改进建议（占位，V1.2 评分逻辑接入） -->
+                <div class="card p-4 mb-4">
+                    <h3
+                        class="text-sm font-bold mb-2.5 flex items-center gap-1.5"
+                        style="color: var(--text-primary)"
+                    >
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M9 18h6" />
+                            <path d="M10 22h4" />
+                            <path
+                                d="M12 2a7 7 0 0 0-4 12.74V17a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-2.26A7 7 0 0 0 12 2z"
+                            /></svg
+                        >4 维度改进建议
+                    </h3>
+                    <div id="improvement-tips" class="space-y-2"></div>
+                </div>
+
+                <!-- 3. 待补足清单（从原 panel-match 移入） -->
+                <div class="card p-4 mb-4">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <h3
+                            class="text-sm font-bold flex items-center gap-1.5"
+                            style="color: var(--text-primary)"
+                        >
+                            <span
+                                class="flex items-center gap-1.5"
+                                style="
+                                    background: var(--gradient-emerald);
+                                    -webkit-background-clip: text;
+                                    -webkit-text-fill-color: transparent;
+                                    background-clip: text;
+                                "
+                                ><svg
+                                    width="14"
+                                    height="14"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.8"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                    style="color: var(--color-success)"
+                                >
+                                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" /></svg
+                                >待补足清单</span
+                            >
+                        </h3>
+                        <span
+                            class="text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                            style="
+                                background: var(--gradient-emerald-soft);
+                                color: var(--color-success);
+                            "
+                            >行动建议</span
+                        >
+                    </div>
+                    <div id="gap-list" class="space-y-2"></div>
+                </div>
+
+                <!-- 4. 技能不足诊断（红色块，从原 panel-match 移入） -->
+                <div
+                    class="card p-4 mb-4"
+                    style="background: var(--gradient-red-soft); border: 1px solid #fca5a5"
+                >
+                    <div class="flex items-center justify-between mb-2.5">
+                        <h3
+                            class="text-sm font-bold flex items-center gap-1.5"
+                            style="color: var(--text-primary)"
+                        >
+                            <span
+                                class="flex items-center gap-1.5"
+                                style="
+                                    background: var(--gradient-red);
+                                    -webkit-background-clip: text;
+                                    -webkit-text-fill-color: transparent;
+                                    background-clip: text;
+                                "
+                                ><svg
+                                    width="14"
+                                    height="14"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.8"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                    style="color: var(--color-error)"
+                                >
+                                    <path
+                                        d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+                                    />
+                                    <line x1="12" y1="9" x2="12" y2="13" />
+                                    <line x1="12" y1="17" x2="12.01" y2="17" /></svg
+                                >技能不足诊断</span
+                            >
+                        </h3>
+                        <span
+                            class="text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                            style="background: var(--gradient-red-pill); color: var(--color-error)"
+                            >简历 vs 岗位</span
+                        >
+                    </div>
+                    <div id="weakness-list" class="space-y-2"></div>
+                    <p
+                        class="text-[10px] mt-2 flex items-center gap-1"
+                        style="color: var(--color-skill-gap-text); opacity: 0.7"
+                    >
+                        <svg
+                            width="11"
+                            height="11"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            style="display: inline-block; vertical-align: -1px"
+                        >
+                            <path d="M9 18h6" />
+                            <path d="M10 22h4" />
+                            <path d="M15.09 14a4 4 0 0 0 0-8H8.91a4 4 0 0 0 0 8z" /></svg
+                        ><b>待补</b>= 简历完全没提 · <b>不足</b>= 提了但不够深/不匹配
+                    </p>
+                </div>
+
+                <!-- 5. 面试准备重点（橙色块，从原 panel-match 移入） -->
+                <div
+                    class="card p-4 mb-4"
+                    style="
+                        background: var(--gradient-amber-soft);
+                        border: 1px solid var(--color-warning);
+                    "
+                >
+                    <div class="flex items-center justify-between mb-2.5">
+                        <h3
+                            class="text-sm font-bold flex items-center gap-1.5"
+                            style="color: var(--text-primary)"
+                        >
+                            <span
+                                class="flex items-center gap-1.5"
+                                style="
+                                    background: var(--gradient-amber);
+                                    -webkit-background-clip: text;
+                                    -webkit-text-fill-color: transparent;
+                                    background-clip: text;
+                                "
+                                ><svg
+                                    width="14"
+                                    height="14"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                    style="color: var(--color-warning)"
+                                >
+                                    <circle cx="12" cy="12" r="10" />
+                                    <circle cx="12" cy="12" r="6" />
+                                    <circle cx="12" cy="12" r="2" /></svg
+                                >面试准备重点</span
+                            >
+                        </h3>
+                        <span
+                            class="text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                            style="
+                                background: var(--gradient-amber-pill);
+                                color: var(--color-prep-text);
+                            "
+                            >考点预测</span
+                        >
+                    </div>
+                    <div id="prep-list" class="space-y-2"></div>
+                    <p
+                        class="text-[10px] mt-2 flex items-center gap-1"
+                        style="color: var(--color-prep-text); opacity: 0.7"
+                    >
+                        <svg
+                            width="11"
+                            height="11"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            style="display: inline-block; vertical-align: -1px"
+                        >
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                            <polyline points="14 2 14 8 20 8" />
+                            <line x1="16" y1="13" x2="8" y2="13" />
+                            <line x1="16" y1="17" x2="8" y2="17" /></svg
+                        >涵盖 <b>项目深挖</b> / <b>原理八股</b> / <b>业务理解</b> 3 类
+                    </p>
+                </div>
+
+                <!-- 6. V1.3 P1-3: ATS 友好度评分 -->
+                <div class="card p-4 mb-4">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <h3
+                            class="text-sm font-bold flex items-center gap-1.5"
+                            style="color: var(--text-primary)"
+                        >
+                            <span class="flex items-center gap-1.5"
+                                ><svg
+                                    width="14"
+                                    height="14"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.8"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                    style="color: var(--color-primary)"
+                                >
+                                    <path d="M9 12l2 2 4-4" />
+                                    <circle cx="12" cy="12" r="10" /></svg
+                                >ATS 友好度</span
+                            >
+                        </h3>
+                        <span
+                            id="ats-score-badge"
+                            class="text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                            style="
+                                background: var(--gradient-purple-soft);
+                                color: var(--color-primary);
+                            "
+                            >—</span
+                        >
+                    </div>
+                    <div id="ats-result" class="space-y-2">
+                        <p class="text-xs" style="color: var(--text-muted)">
+                            分析完成后自动评估简历的 ATS 友好度
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 3: 公司研究（V1.3 P0-1 新建占位，P2-MCP 阶段填充） -->
+            <div
+                id="panel-research"
+                class="hidden flex-1 overflow-y-auto p-4"
+                role="tabpanel"
+                aria-labelledby="tab-research"
+            >
+                <div
+                    class="card p-6 text-center"
+                    style="background: var(--gradient-purple-soft); border: 1px solid #d8b4fe"
+                >
+                    <div class="text-3xl mb-3 flex justify-center">
+                        <svg
+                            width="36"
+                            height="36"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="var(--color-primary-hover)"
+                            stroke-width="1.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M2 22h20" />
+                            <path d="M4 22V4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v18" />
+                            <path d="M10 6h4" />
+                            <path d="M10 10h4" />
+                            <path d="M10 14h4" />
+                            <path d="M10 18h4" />
+                        </svg>
+                    </div>
+                    <h3 class="text-sm font-bold mb-2" style="color: var(--color-primary-hover)">
+                        公司研究
+                    </h3>
+                    <p class="text-xs leading-relaxed" style="color: var(--color-primary-hover)">
+                        V1.3 后期接入小红书 MCP，查看真实员工评价、薪资爆料、面试经验
+                    </p>
+                    <p class="text-[10px] mt-3" style="color: var(--color-accent)">
+                        预计 V1.3 Phase 3 开放
+                    </p>
+                </div>
+            </div>
+
+            <!-- Tab 4: 分析记录（原 panel-history，V1.3 P0-1 重命名，P0-3 增强） -->
+            <div
+                id="panel-records"
+                class="hidden flex-1 overflow-y-auto p-4"
+                role="tabpanel"
+                aria-labelledby="tab-records"
+            >
+                <div class="mb-4">
+                    <h2
+                        class="text-base font-bold flex items-center gap-1.5"
+                        style="color: var(--text-primary)"
+                    >
+                        <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M3 3v18h18" />
+                            <path d="M7 16l4-4 4 4 5-5" /></svg
+                        >分析记录
+                    </h2>
+                    <p class="text-xs mt-0.5" style="color: var(--text-muted)">
+                        实时跟踪求职进度 · 数据保存在本地
+                    </p>
+                </div>
+
+                <!-- 核心数据卡片（6 块 Bento，3×2）V1.3 P0-3 -->
+                <div class="grid grid-cols-3 gap-2.5 mb-4">
+                    <div class="card p-3">
+                        <div class="flex items-center gap-1.5 mb-1">
+                            <div
+                                class="w-6 h-6 rounded-md flex items-center justify-center"
+                                style="
+                                    background: var(--gradient-indigo-soft);
+                                    color: var(--color-primary);
+                                "
+                            >
+                                <svg
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2.2"
+                                >
+                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                                    <circle cx="9" cy="7" r="4" />
+                                    <path d="M22 11h-6" />
+                                    <path d="M19 8v6" />
+                                </svg>
+                            </div>
+                            <span class="text-[10px] font-medium" style="color: var(--text-muted)"
+                                >总记录</span
+                            >
+                        </div>
+                        <div
+                            id="stat-total"
+                            class="text-xl font-bold"
+                            style="color: var(--text-primary)"
+                        >
+                            0
+                        </div>
+                    </div>
+                    <div class="card p-3">
+                        <div class="flex items-center gap-1.5 mb-1">
+                            <div
+                                class="w-6 h-6 rounded-md flex items-center justify-center"
+                                style="
+                                    background: var(--gradient-purple-soft);
+                                    color: var(--color-primary);
+                                "
+                            >
+                                <svg
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2.2"
+                                >
+                                    <path d="M9 12l2 2 4-4" />
+                                    <circle cx="12" cy="12" r="10" />
+                                </svg>
+                            </div>
+                            <span class="text-[10px] font-medium" style="color: var(--text-muted)"
+                                >已分析</span
+                            >
+                        </div>
+                        <div
+                            id="stat-analyzed"
+                            class="text-xl font-bold"
+                            style="color: var(--color-primary)"
+                        >
+                            0
+                        </div>
+                    </div>
+                    <div class="card p-3">
+                        <div class="flex items-center gap-1.5 mb-1">
+                            <div
+                                class="w-6 h-6 rounded-md flex items-center justify-center"
+                                style="
+                                    background: var(--gradient-blue-soft);
+                                    color: var(--color-info);
+                                "
+                            >
+                                <svg
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2.2"
+                                >
+                                    <path
+                                        d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+                                    />
+                                </svg>
+                            </div>
+                            <span class="text-[10px] font-medium" style="color: var(--text-muted)"
+                                >沟通中</span
+                            >
+                        </div>
+                        <div
+                            id="stat-chatting"
+                            class="text-xl font-bold"
+                            style="color: var(--color-info)"
+                        >
+                            0
+                        </div>
+                    </div>
+                    <div class="card p-3">
+                        <div class="flex items-center gap-1.5 mb-1">
+                            <div
+                                class="w-6 h-6 rounded-md flex items-center justify-center"
+                                style="
+                                    background: var(--gradient-yellow-pill);
+                                    color: var(--color-warning);
+                                "
+                            >
+                                <svg
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2.2"
+                                >
+                                    <rect x="3" y="4" width="18" height="18" rx="2" />
+                                    <line x1="16" y1="2" x2="16" y2="6" />
+                                    <line x1="8" y1="2" x2="8" y2="6" />
+                                    <line x1="3" y1="10" x2="21" y2="10" />
+                                </svg>
+                            </div>
+                            <span class="text-[10px] font-medium" style="color: var(--text-muted)"
+                                >已面试</span
+                            >
+                        </div>
+                        <div
+                            id="stat-interviewed"
+                            class="text-xl font-bold"
+                            style="color: var(--color-warning)"
+                        >
+                            0
+                        </div>
+                    </div>
+                    <div class="card p-3">
+                        <div class="flex items-center gap-1.5 mb-1">
+                            <div
+                                class="w-6 h-6 rounded-md flex items-center justify-center"
+                                style="
+                                    background: var(--gradient-emerald-soft);
+                                    color: var(--color-success);
+                                "
+                            >
+                                <svg
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2.2"
+                                >
+                                    <polyline points="20 6 9 17 4 12" />
+                                </svg>
+                            </div>
+                            <span class="text-[10px] font-medium" style="color: var(--text-muted)"
+                                >已获Offer</span
+                            >
+                        </div>
+                        <div
+                            id="stat-offered"
+                            class="text-xl font-bold"
+                            style="color: var(--color-success)"
+                        >
+                            0
+                        </div>
+                    </div>
+                    <div class="card p-3">
+                        <div class="flex items-center gap-1.5 mb-1">
+                            <div
+                                class="w-6 h-6 rounded-md flex items-center justify-center"
+                                style="
+                                    background: var(--gradient-indigo-soft);
+                                    color: var(--color-primary);
+                                "
+                            >
+                                <svg
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2.2"
+                                >
+                                    <path d="M3 3v18h18" />
+                                    <path d="M7 16l4-4 4 4 5-5" />
+                                </svg>
+                            </div>
+                            <span class="text-[10px] font-medium" style="color: var(--text-muted)"
+                                >平均匹配</span
+                            >
+                        </div>
+                        <div
+                            id="stat-avg-match"
+                            class="text-xl font-bold"
+                            style="color: var(--color-primary)"
+                        >
+                            0%
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7 天沟通趋势 -->
+                <div class="card p-4 mb-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-semibold" style="color: var(--text-primary)">
+                            近 7 天沟通趋势
+                        </h3>
+                        <span id="trend-total" class="text-xs" style="color: var(--text-muted)"
+                            >合计 0 次</span
+                        >
+                    </div>
+                    <div id="trend-chart" class="flex items-end justify-between gap-1.5 h-24"></div>
+                    <div
+                        id="trend-labels"
+                        class="flex items-center justify-between gap-1.5 mt-2 text-[10px] font-medium"
+                        style="color: var(--text-muted)"
+                    ></div>
+                </div>
+
+                <!-- 状态分布 -->
+                <div class="card p-4 mb-4">
+                    <h3 class="text-sm font-semibold mb-3" style="color: var(--text-primary)">
+                        状态分布
+                    </h3>
+                    <div id="status-distribution" class="space-y-2.5"></div>
+                </div>
+
+                <!-- V1.3 P1-5: 市场趋势洞察 -->
+                <div class="card p-4 mb-4">
+                    <h3 class="text-sm font-semibold mb-3" style="color: var(--text-primary)">
+                        市场趋势洞察
+                    </h3>
+                    <!-- 高频技能需求 -->
+                    <div class="mb-3">
+                        <div
+                            class="text-[10px] font-semibold mb-1.5"
+                            style="color: var(--text-muted)"
+                        >
+                            高频技能需求 TOP 10
+                        </div>
+                        <div id="trend-top-skills" class="space-y-1"></div>
+                    </div>
+                    <!-- 个人技能短板 -->
+                    <div class="mb-3">
+                        <div
+                            class="text-[10px] font-semibold mb-1.5"
+                            style="color: var(--error-color)"
+                        >
+                            个人技能短板
+                        </div>
+                        <div id="trend-weaknesses" class="flex flex-wrap gap-1"></div>
+                    </div>
+                    <!-- 匹配度分布 -->
+                    <div>
+                        <div
+                            class="text-[10px] font-semibold mb-1.5"
+                            style="color: var(--text-muted)"
+                        >
+                            匹配度分布
+                        </div>
+                        <div id="trend-score-dist" class="flex items-end gap-1 h-16"></div>
+                        <div
+                            class="flex justify-between mt-1 text-[9px]"
+                            style="color: var(--text-muted)"
+                        >
+                            <span>&lt;60%</span><span>60-70%</span><span>70-80%</span
+                            ><span>80-90%</span><span>≥90%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 搜索 + 筛选 V1.3 P0-3 -->
+                <div class="space-y-2.5 mb-3">
+                    <input
+                        id="records-search"
+                        type="text"
+                        placeholder="搜索岗位/公司..."
+                        class="w-full text-xs px-3 py-2 border rounded-lg outline-none transition-all"
+                        style="
+                            border-color: var(--border);
+                            color: var(--text-secondary);
+                            background: #fff;
+                        "
+                        onfocus="
+                            this.style.borderColor = 'var(--color-primary)';
+                            this.style.boxShadow = '0 0 0 2px rgba(99,102,241,0.15)';
+                        "
+                        onblur="
+                            this.style.borderColor = 'var(--border)';
+                            this.style.boxShadow = 'none';
+                        "
+                        aria-label="搜索分析记录"
+                    />
+                    <div class="flex items-center gap-2">
+                        <select
+                            id="history-filter"
+                            class="text-xs px-2.5 py-1.5 border rounded-lg outline-none font-medium"
+                            style="
+                                border-color: var(--border);
+                                color: var(--text-secondary);
+                                background: #fff;
+                            "
+                            aria-label="按状态筛选"
+                        >
+                            <option value="all">全部状态</option>
+                            <option value="analyzed">已分析</option>
+                            <option value="pending">待沟通</option>
+                            <option value="chatting">沟通中</option>
+                            <option value="interviewed">已面试</option>
+                            <option value="offered">已获Offer</option>
+                            <option value="rejected">已结束</option>
+                        </select>
+                        <div class="flex items-center gap-1" role="group" aria-label="按评分筛选">
+                            <button
+                                class="score-filter-btn text-[10px] px-2 py-1 rounded-md font-medium transition-all"
+                                data-score="all"
+                                style="background: var(--color-primary); color: #fff"
+                            >
+                                全部
+                            </button>
+                            <button
+                                class="score-filter-btn text-[10px] px-2 py-1 rounded-md font-medium transition-all"
+                                data-score="high"
+                                style="
+                                    background: var(--color-bg-elevated);
+                                    color: var(--text-muted);
+                                "
+                            >
+                                ≥8
+                            </button>
+                            <button
+                                class="score-filter-btn text-[10px] px-2 py-1 rounded-md font-medium transition-all"
+                                data-score="mid"
+                                style="
+                                    background: var(--color-bg-elevated);
+                                    color: var(--text-muted);
+                                "
+                            >
+                                6-8
+                            </button>
+                            <button
+                                class="score-filter-btn text-[10px] px-2 py-1 rounded-md font-medium transition-all"
+                                data-score="low"
+                                style="
+                                    background: var(--color-bg-elevated);
+                                    color: var(--text-muted);
+                                "
+                            >
+                                &lt;6
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="history-list" class="space-y-2.5">
+                    <div class="text-center py-10">
+                        <div
+                            class="w-20 h-20 mx-auto mb-4 rounded-2xl flex items-center justify-center"
+                            style="background: var(--color-bg-elevated)"
+                        >
+                            <svg
+                                width="36"
+                                height="36"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.5"
+                                style="color: var(--color-border-strong)"
+                            >
+                                <path
+                                    d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+                                ></path>
+                            </svg>
+                        </div>
+                        <p class="text-sm mb-1" style="color: var(--text-secondary)">
+                            还没有沟通记录
+                        </p>
+                        <p class="text-xs" style="color: var(--text-muted)">分析岗位后会自动记录</p>
+                    </div>
+                </div>
+
+                <div class="mt-6 flex items-center justify-center gap-3">
+                    <button
+                        id="btn-open-records-page"
+                        class="text-xs px-3 py-1.5 rounded-lg font-medium transition-all"
+                        style="background: var(--color-primary); color: #fff"
+                        onmouseover="this.style.opacity = '0.85'"
+                        onmouseout="this.style.opacity = '1'"
+                    >
+                        在线浏览
+                    </button>
+                    <button
+                        id="btn-export-csv"
+                        class="text-xs px-3 py-1.5 rounded-lg font-medium transition-all"
+                        style="background: var(--color-primary); color: #fff"
+                        onmouseover="this.style.opacity = '0.85'"
+                        onmouseout="this.style.opacity = '1'"
+                    >
+                        导出 CSV
+                    </button>
+                    <button
+                        id="btn-clear-history"
+                        class="text-xs transition-colors"
+                        style="color: var(--text-muted)"
+                        onmouseover="this.style.color = 'var(--error-color)'"
+                        onmouseout="this.style.color = 'var(--text-muted)'"
+                    >
+                        清空所有记录
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tab 6: 设置（原 panel-prompts，V1.3 P0-1 重命名 + 合并便利贴 + 调试区） -->
+            <div
+                id="panel-settings"
+                class="hidden flex-1 overflow-y-auto p-4"
+                role="tabpanel"
+                aria-labelledby="tab-settings"
+            >
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2
+                            class="text-base font-bold flex items-center gap-1.5"
+                            style="color: var(--text-primary)"
+                        >
+                            <svg
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    d="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8L12 14.6 6.9 18.2l1.9-5.8L3.9 8.8H10z"
+                                /></svg
+                            >提示词中心
+                        </h2>
+                        <p class="text-xs mt-0.5" style="color: var(--text-muted)">
+                            可配置 · 可视化 · 持久化 · AI 优化
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button
+                            id="btn-import-prompts"
+                            class="btn-secondary"
+                            style="padding: 6px 10px; font-size: 12px"
+                        >
+                            <svg
+                                width="12"
+                                height="12"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2.4"
+                            >
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                <polyline points="7 10 12 15 17 10" />
+                                <line x1="12" y1="15" x2="12" y2="3" />
+                            </svg>
+                            导入
+                        </button>
+                        <button
+                            id="btn-export-prompts"
+                            class="btn-secondary"
+                            style="padding: 6px 10px; font-size: 12px"
+                        >
+                            <svg
+                                width="12"
+                                height="12"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2.4"
+                            >
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                <polyline points="17 8 12 3 7 8" />
+                                <line x1="12" y1="3" x2="12" y2="15" />
+                            </svg>
+                            导出
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Scope 切换 -->
+                <div
+                    class="flex items-center gap-1.5 mb-3 p-1 rounded-xl"
+                    style="background: rgba(255, 255, 255, 0.6); backdrop-filter: blur(8px)"
+                >
+                    <button class="scope-pill active" data-scope="match-analysis">匹配度</button>
+                    <button class="scope-pill" data-scope="self-introduction">自荐语</button>
+                    <button class="scope-pill" data-scope="skill-match">技能点</button>
+                </div>
+
+                <!-- 当前激活模板 -->
+                <div class="card p-3 mb-3">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div
+                            class="w-7 h-7 rounded-lg flex items-center justify-center"
+                            style="background: var(--primary-gradient); color: #fff"
+                        >
+                            <svg
+                                width="14"
+                                height="14"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2.2"
+                            >
+                                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                            </svg>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-xs font-semibold" style="color: var(--text-muted)">
+                                当前激活
+                            </p>
+                            <p
+                                id="active-template-name"
+                                class="text-sm font-bold truncate"
+                                style="color: var(--text-primary)"
+                            >
+                                默认
+                            </p>
+                        </div>
+                        <span
+                            id="active-template-rating"
+                            class="text-xs font-semibold px-2 py-0.5 rounded-full"
+                            style="
+                                background: var(--gradient-yellow-pill);
+                                color: var(--color-prep-text);
+                            "
+                            >未评分</span
+                        >
+                    </div>
+                    <p
+                        id="active-template-desc"
+                        class="text-xs leading-relaxed"
+                        style="color: var(--text-secondary)"
+                    ></p>
+                </div>
+
+                <!-- 模板列表 -->
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-sm font-semibold" style="color: var(--text-primary)">
+                        模板库
+                        <span
+                            id="tpl-count"
+                            class="text-xs font-normal"
+                            style="color: var(--text-muted)"
+                            >0</span
+                        >
+                    </h3>
+                    <button
+                        id="btn-new-template"
+                        class="btn-primary"
+                        style="padding: 6px 12px; font-size: 12px; border-radius: 10px"
+                    >
+                        <svg
+                            width="12"
+                            height="12"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.4"
+                        >
+                            <path d="M12 5v14" />
+                            <path d="M5 12h14" />
+                        </svg>
+                        新建模板
+                    </button>
+                </div>
+
+                <div id="tpl-list" class="space-y-2.5"></div>
+
+                <!-- 编辑器（隐藏，编辑时展开）-->
+                <div id="tpl-editor" class="hidden mt-3">
+                    <div class="card p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-semibold" style="color: var(--text-primary)">
+                                编辑模板
+                            </h3>
+                            <button
+                                id="btn-close-editor"
+                                class="text-xs"
+                                style="color: var(--text-muted)"
+                            >
+                                ✕ 关闭
+                            </button>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div>
+                                <label
+                                    class="text-xs font-semibold block mb-1"
+                                    style="color: var(--text-secondary)"
+                                    >名称</label
+                                >
+                                <input
+                                    id="tpl-edit-name"
+                                    type="text"
+                                    class="form-input"
+                                    placeholder="给模板起个名字"
+                                />
+                            </div>
+                            <div>
+                                <label
+                                    class="text-xs font-semibold block mb-1"
+                                    style="color: var(--text-secondary)"
+                                    >说明</label
+                                >
+                                <input
+                                    id="tpl-edit-desc"
+                                    type="text"
+                                    class="form-input"
+                                    placeholder="一句话说明模板用途"
+                                />
+                            </div>
+                            <div>
+                                <label
+                                    class="text-xs font-semibold block mb-1"
+                                    style="color: var(--text-secondary)"
+                                    >模板内容
+                                    <span
+                                        class="text-[10px] font-normal"
+                                        style="color: var(--text-muted)"
+                                        >用 {'{变量}'} 占位</span
+                                    ></label
+                                >
+                                <textarea
+                                    id="tpl-edit-body"
+                                    class="form-input form-textarea"
+                                    rows="10"
+                                    placeholder="请输入模板内容"
+                                ></textarea>
+                                <p class="text-[10px] mt-1" style="color: var(--text-muted)">
+                                    检测到的变量：<span id="tpl-vars" class="font-mono">无</span>
+                                </p>
+                            </div>
+                            <div>
+                                <label
+                                    class="text-xs font-semibold block mb-1"
+                                    style="color: var(--text-secondary)"
+                                    >实时插值预览
+                                    <span
+                                        class="text-[10px] font-normal"
+                                        style="color: var(--text-muted)"
+                                        >用当前抓取的 JD 预览</span
+                                    ></label
+                                >
+                                <div
+                                    id="tpl-preview"
+                                    class="rounded-lg p-3 text-xs leading-relaxed whitespace-pre-wrap"
+                                    style="
+                                        background: rgba(102, 126, 234, 0.06);
+                                        border: 1px solid rgba(102, 126, 234, 0.15);
+                                        color: var(--text-secondary);
+                                        max-height: 200px;
+                                        overflow-y: auto;
+                                    "
+                                >
+                                    抓取 JD 后将显示预览
+                                </div>
+                            </div>
+
+                            <!-- 版本历史 -->
+                            <details>
+                                <summary
+                                    class="text-xs font-semibold cursor-pointer"
+                                    style="color: var(--text-secondary)"
+                                >
+                                    版本历史（最近 10 个）
+                                </summary>
+                                <div id="tpl-versions" class="mt-2 space-y-1.5"></div>
+                            </details>
+
+                            <div class="flex items-center gap-2 pt-1">
+                                <button
+                                    id="btn-save-template"
+                                    class="btn-primary flex-1"
+                                    style="padding: 8px; font-size: 13px"
+                                >
+                                    保存
+                                </button>
+                                <button
+                                    id="btn-cancel-template"
+                                    class="btn-secondary"
+                                    style="padding: 8px 14px; font-size: 13px"
+                                >
+                                    取消
+                                </button>
+                                <button
+                                    id="btn-ai-optimize"
+                                    class="btn-secondary"
+                                    style="
+                                        padding: 8px 14px;
+                                        font-size: 13px;
+                                        background: var(--primary-gradient-soft);
+                                        color: #fff;
+                                        border: none;
+                                    "
+                                >
+                                    <svg
+                                        width="13"
+                                        height="13"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2.2"
+                                    >
+                                        <path d="M12 2L2 7l10 5 10-5-10-5z" />
+                                        <path d="M2 17l10 5 10-5" />
+                                        <path d="M2 12l10 5 10-5" />
+                                    </svg>
+                                    AI 优化
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- V1.3 P0-1：DOM 调试区（从原 panel-analysis 末尾迁移到设置 Tab 底部，避开分析流程干扰） -->
+                <div
+                    class="card p-4 mb-4"
+                    style="
+                        background: var(--gradient-slate);
+                        border: 1px dashed var(--color-text-muted);
+                    "
+                >
+                    <div class="flex items-center justify-between mb-2">
+                        <h3
+                            class="text-sm font-bold flex items-center gap-1.5"
+                            style="color: var(--color-text-secondary)"
+                        >
+                            <svg
+                                width="14"
+                                height="14"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <circle cx="11" cy="11" r="7" />
+                                <path d="m21 21-4.3-4.3" /></svg
+                            >DOM 调试（不开 F12）
+                        </h3>
+                        <span class="text-[10px]" style="color: var(--text-muted)"
+                            >BOSS 列表页抓取失败时点这里</span
+                        >
+                    </div>
+                    <p class="text-[11px] mb-2" style="color: var(--text-muted)">
+                        dump 当前页面的 list card 候选、className、推荐位容器
+                    </p>
+                    <div class="flex gap-2">
+                        <button
+                            id="btn-dump-dom"
+                            class="btn-secondary flex-1 flex items-center justify-center gap-1"
+                            style="
+                                padding: 6px 10px;
+                                font-size: 12px;
+                                background: var(--color-bg-subtle);
+                                color: var(--color-text-primary);
+                                border: none;
+                            "
+                        >
+                            <svg
+                                width="12"
+                                height="12"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <circle cx="11" cy="11" r="7" />
+                                <path d="m21 21-4.3-4.3" /></svg
+                            >dump 当前页面
+                        </button>
+                        <button
+                            id="btn-reload-ext"
+                            class="btn-secondary shrink-0 flex items-center justify-center gap-1"
+                            style="
+                                padding: 6px 10px;
+                                font-size: 12px;
+                                background: var(--gradient-yellow-pill);
+                                color: var(--color-prep-text);
+                                border: none;
+                            "
+                            title="修复 dump 失败 / 抓取失败时点这个"
+                        >
+                            <svg
+                                width="12"
+                                height="12"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M21 12a9 9 0 1 1-3.5-7.1" />
+                                <polyline points="21 4 21 9 16 9" />
+                                <polyline points="3 12 3 17 8 17" /></svg
+                            >重载扩展
+                        </button>
+                        <button
+                            id="btn-dump-copy"
+                            class="btn-secondary hidden flex items-center justify-center gap-1"
+                            style="
+                                padding: 6px 10px;
+                                font-size: 12px;
+                                background: var(--color-border-strong);
+                                color: var(--color-text-primary);
+                                border: none;
+                            "
+                        >
+                            <svg
+                                width="12"
+                                height="12"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                                <path
+                                    d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+                                /></svg
+                            >复制
+                        </button>
+                    </div>
+                    <pre
+                        id="dump-output"
+                        class="hidden mt-2 p-2 rounded-lg text-[10px] leading-relaxed"
+                        style="
+                            background: var(--color-text-primary);
+                            color: var(--color-text-inverse);
+                            max-height: 240px;
+                            overflow-y: auto;
+                            white-space: pre-wrap;
+                            word-break: break-all;
+                        "
+                    ></pre>
+                </div>
+            </div>
+
+            <!-- Tab 5: 列表批量（V1.3 P0-2 实现） -->
+            <div
+                id="panel-batch"
+                class="hidden flex-1 overflow-y-auto p-4"
+                role="tabpanel"
+                aria-labelledby="tab-batch"
+            >
+                <div class="mb-4">
+                    <h2
+                        class="text-base font-bold flex items-center gap-1.5"
+                        style="color: var(--text-primary)"
+                    >
+                        <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <rect x="3" y="3" width="8" height="8" rx="1" />
+                            <rect x="13" y="3" width="8" height="8" rx="1" />
+                            <rect x="3" y="13" width="8" height="8" rx="1" />
+                            <rect x="13" y="13" width="8" height="8" rx="1" />
+                        </svg>
+                        列表批量分析
+                    </h2>
+                    <p class="text-xs mt-0.5" style="color: var(--text-muted)">
+                        抓取列表页岗位，批量生成自荐语 · 仅生成不发送
+                    </p>
+                </div>
+
+                <!-- 抓取按钮 -->
+                <button
+                    id="btn-fetch-list"
+                    class="w-full py-2.5 rounded-lg text-sm font-semibold transition-all"
+                    style="background: var(--color-primary); color: #fff"
+                >
+                    抓取当前列表页岗位
+                </button>
+
+                <!-- 岗位列表（抓取后显示） -->
+                <div id="batch-job-list" class="hidden mt-4 space-y-2">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-sm font-semibold" style="color: var(--text-primary)">
+                            已发现 <span id="batch-count">0</span> 个岗位
+                        </h3>
+                        <div class="flex gap-2">
+                            <button
+                                id="btn-select-all"
+                                class="text-[10px] font-medium"
+                                style="color: var(--color-primary)"
+                            >
+                                全选
+                            </button>
+                            <button
+                                id="btn-select-none"
+                                class="text-[10px] font-medium"
+                                style="color: var(--text-muted)"
+                            >
+                                全不选
+                            </button>
+                        </div>
+                    </div>
+                    <div id="batch-items" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+                    <div class="text-[10px] mt-1" style="color: var(--text-muted)">
+                        已选 <span id="batch-selected-count">0</span> 个
+                    </div>
+                    <button
+                        id="btn-start-batch"
+                        class="w-full py-2 rounded-lg text-xs font-semibold transition-all mt-2"
+                        style="background: var(--color-primary); color: #fff"
+                    >
+                        开始分析
+                    </button>
+                </div>
+
+                <!-- 分析进度 -->
+                <div id="batch-progress" class="hidden mt-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-sm font-semibold" style="color: var(--text-primary)">
+                            分析进度
+                        </h3>
+                        <span
+                            id="batch-progress-text"
+                            class="text-xs"
+                            style="color: var(--text-muted)"
+                            >0/0</span
+                        >
+                    </div>
+                    <div
+                        class="w-full h-2 rounded-full overflow-hidden mb-2"
+                        style="background: var(--color-bg-elevated)"
+                    >
+                        <div
+                            id="batch-progress-bar"
+                            class="h-full rounded-full transition-all"
+                            style="width: 0%; background: var(--color-primary)"
+                        ></div>
+                    </div>
+                    <div
+                        id="batch-current-job"
+                        class="text-[11px] truncate mb-2"
+                        style="color: var(--text-secondary)"
+                    ></div>
+                    <button
+                        id="btn-stop-batch"
+                        class="w-full py-1.5 rounded-lg text-xs font-medium transition-all"
+                        style="background: var(--color-bg-elevated); color: var(--error-color)"
+                    >
+                        停止分析
+                    </button>
+                </div>
+
+                <!-- 分析结果 -->
+                <div id="batch-results" class="hidden mt-4 space-y-2">
+                    <h3 class="text-sm font-semibold" style="color: var(--text-primary)">
+                        分析结果
+                    </h3>
+                    <div id="batch-result-items" class="space-y-1.5 max-h-64 overflow-y-auto"></div>
+                    <button
+                        id="btn-export-batch"
+                        class="w-full py-2 rounded-lg text-xs font-semibold transition-all mt-2"
+                        style="background: var(--color-primary); color: #fff"
+                    >
+                        导出结果 CSV
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tab 6: 便利贴（从 panel-settings 独立为单独 Tab） -->
+            <div
+                id="panel-sticky-notes"
+                class="hidden flex-1 overflow-y-auto p-4"
+                role="tabpanel"
+                aria-labelledby="tab-sticky-notes"
+            >
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2
+                            class="text-base font-bold flex items-center gap-1.5"
+                            style="color: var(--text-primary)"
+                        >
+                            <svg
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                                />
+                                <polyline points="14 2 14 8 20 8" />
+                                <line x1="16" y1="13" x2="8" y2="13" />
+                                <line x1="16" y1="17" x2="8" y2="17" /></svg
+                            >我的便利贴
+                        </h2>
+                        <p class="text-xs mt-0.5" style="color: var(--text-muted)">
+                            常用问答，便捷复用 · <span id="note-count">0</span>/20
+                        </p>
+                    </div>
+                    <button
+                        id="btn-add-note"
+                        class="btn-primary"
+                        style="padding: 6px 14px; font-size: 12px; border-radius: 8px"
+                    >
+                        <svg
+                            width="12"
+                            height="12"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.4"
+                        >
+                            <path d="M12 5v14"></path>
+                            <path d="M5 12h14"></path>
+                        </svg>
+                        新增
+                    </button>
+                </div>
+                <div id="quick-list" class="space-y-2">
+                    <div id="note-empty" class="text-center py-8">
+                        <div
+                            class="w-16 h-16 mx-auto mb-3 rounded-2xl flex items-center justify-center"
+                            style="
+                                background: var(--gradient-yellow-pill);
+                                box-shadow: 0 4px 12px 0 rgba(251, 191, 36, 0.25);
+                            "
+                        >
+                            <svg
+                                width="32"
+                                height="32"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.5"
+                                style="color: var(--color-warning)"
+                            >
+                                <path
+                                    d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                                ></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                                <line x1="16" y1="13" x2="8" y2="13"></line>
+                                <line x1="16" y1="17" x2="8" y2="17"></line>
+                            </svg>
+                        </div>
+                        <p class="text-xs font-semibold mb-1" style="color: var(--color-prep-text)">
+                            还没有便利贴
+                        </p>
+                        <p class="text-[10px]" style="color: var(--text-muted)">
+                            点击右上角「新增」创建 Q&A
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast -->
+        <div id="toast"></div>
+
+        <!-- Card Template（html-to-image 用）— V1.2 P1-#7：原 id="card-template" 改为 legacy
+         避免与 result-area 内同 id 冲突；此模板为 V1.0 旧版（含 table），新卡片结构见 result-area。
+         子 id 全部加 -legacy 后缀，避免与新版的 card-job-title / card-recommend 等冲突。 -->
+        <div id="card-template-legacy">
+            <div class="card-inner">
+                <div id="card-job-title-legacy" class="card-title"></div>
+                <div id="card-job-meta-legacy" class="card-subtitle"></div>
+                <table class="card-table">
+                    <thead>
+                        <tr>
+                            <th>岗位要求</th>
+                            <th>候选人背景</th>
+                            <th>匹配度</th>
+                        </tr>
+                    </thead>
+                    <tbody id="card-table-body-legacy"></tbody>
+                </table>
+                <div id="card-recommend-legacy" class="card-recommend"></div>
+            </div>
+            <div class="card-footer">由 Boss直聘AI求职助手 生成</div>
+        </div>
+
+        <!-- V1.3 P0-2：state-ui.js 7 状态机（先于 sidepanel.js 加载，暴露 window.stateUI） -->
+        <script src="state-ui.js"></script>
+        <script type="module" src="sidepanel.js"></script>
+    </body>
+</html>

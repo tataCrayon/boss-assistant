@@ -1,0 +1,36 @@
+{
+  "name": "boss-assistant",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AI求职助手 - Chrome 扩展",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test:unit": "vitest run",
+    "test:unit:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:install": "playwright install chromium",
+    "lint": "eslint src tests",
+    "lint:fix": "eslint src tests --fix",
+    "format": "prettier --write \"src/**/*.{js,css,html,json}\" \"tests/**/*.js\"",
+    "format:check": "prettier --check \"src/**/*.{js,css,html,json}\" \"tests/**/*.js\"",
+    "clean": "rimraf dist .vite test-results playwright-report",
+    "verify": "npm run lint && npm run format:check && npm run test:unit"
+  },
+  "devDependencies": {
+    "@crxjs/vite-plugin": "^2.0.0-beta.28",
+    "@eslint/js": "^9.0.0",
+    "@playwright/test": "^1.48.0",
+    "eslint": "^9.0.0",
+    "eslint-config-prettier": "^9.1.0",
+    "globals": "^15.0.0",
+    "jsdom": "^29.1.1",
+    "prettier": "^3.3.0",
+    "rimraf": "^5.0.10",
+    "vite": "^5.4.0",
+    "vitest": "^4.1.8"
+  }
+}
