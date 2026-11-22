@@ -271,6 +271,139 @@
                 <div id="api-test-result" class="test-result hidden"></div>
             </div>
 
+            <!-- XHS MCP Settings (V1.3 P2-MCP) -->
+            <div class="card">
+                <div class="card-header">
+                    <div
+                        class="card-icon"
+                        style="background: linear-gradient(135deg, #ff2442 0%, #ff6b6b 100%)"
+                    >
+                        <svg
+                            width="22"
+                            height="22"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="#fff"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <path d="M2 22h20"></path>
+                            <path d="M4 22V4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v18"></path>
+                            <path d="M10 6h4"></path>
+                            <path d="M10 10h4"></path>
+                            <path d="M10 14h4"></path>
+                            <path d="M10 18h4"></path>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <h2 class="card-title">小红书 MCP</h2>
+                        <p class="card-subtitle">本地运行的小红书数据服务</p>
+                    </div>
+                    <span id="xhs-mcp-status-pill" class="status-pill status-empty">未配置</span>
+                </div>
+
+                <div class="form-group toggle-row">
+                    <label class="toggle-label" for="xhs-mcp-enabled">启用公司研究</label>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="xhs-mcp-enabled" checked />
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="xhs-mcp-endpoint">MCP 端点</label>
+                    <input
+                        id="xhs-mcp-endpoint"
+                        type="text"
+                        class="form-input"
+                        placeholder="http://localhost:18060/mcp"
+                        value="http://localhost:18060/mcp"
+                    />
+                    <p class="form-help">
+                        默认使用 xpzouying/xiaohongshu-mcp，启动后监听
+                        <code>http://localhost:18060/mcp</code>
+                    </p>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group flex-1">
+                        <label class="form-label" for="xhs-mcp-search-count">搜索结果数</label>
+                        <input
+                            id="xhs-mcp-search-count"
+                            type="number"
+                            class="form-input"
+                            min="1"
+                            max="50"
+                            value="10"
+                        />
+                    </div>
+                    <div class="form-group flex-1">
+                        <label class="form-label" for="xhs-mcp-detail-count">详情获取数</label>
+                        <input
+                            id="xhs-mcp-detail-count"
+                            type="number"
+                            class="form-input"
+                            min="1"
+                            max="20"
+                            value="5"
+                        />
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">工具名映射（高级）</label>
+                    <div class="form-row">
+                        <input
+                            id="xhs-mcp-tool-auth"
+                            type="text"
+                            class="form-input"
+                            placeholder="check_login_status"
+                            value="check_login_status"
+                        />
+                        <input
+                            id="xhs-mcp-tool-search"
+                            type="text"
+                            class="form-input"
+                            placeholder="search_feeds"
+                            value="search_feeds"
+                        />
+                        <input
+                            id="xhs-mcp-tool-detail"
+                            type="text"
+                            class="form-input"
+                            placeholder="get_feed_detail"
+                            value="get_feed_detail"
+                        />
+                    </div>
+                    <p class="form-help">
+                        一般保持默认即可。如果你使用其他 fork，可在此修改对应工具名。
+                    </p>
+                </div>
+
+                <div class="flex gap-2 mt-3">
+                    <button id="btn-xhs-mcp-test" class="btn-secondary" data-state="idle">
+                        <span class="btn-content">连接测试</span>
+                        <span class="btn-spinner hidden"><span class="spinner-mini"></span></span>
+                    </button>
+                    <button id="btn-xhs-mcp-auth" class="btn-secondary" data-state="idle">
+                        <span class="btn-content">检测登录状态</span>
+                        <span class="btn-spinner hidden"><span class="spinner-mini"></span></span>
+                    </button>
+                    <button id="btn-xhs-mcp-save" class="btn-primary" data-state="idle">
+                        <span class="btn-content">保存配置</span>
+                        <span class="btn-spinner hidden"><span class="spinner-mini"></span></span>
+                    </button>
+                </div>
+
+                <div id="xhs-mcp-guide" class="test-result hidden" style="margin-top: 12px"></div>
+                <div
+                    id="xhs-mcp-test-result"
+                    class="test-result hidden"
+                    style="margin-top: 12px"
+                ></div>
+            </div>
+
             <!-- Resume Settings -->
             <div class="card">
                 <div class="card-header">
@@ -561,6 +694,103 @@
 
                 <div class="profile-meta" id="profile-meta">
                     尚未提取 · 保存简历后点「AI 智能提取」开始
+                </div>
+            </div>
+
+            <!-- 隐私中心（V2.0）：权限可视化 + 数据自主权 -->
+            <div class="card" id="privacy-center-card">
+                <div class="card-header">
+                    <div
+                        class="card-icon"
+                        style="background: var(--gradient-emerald-soft); color: #059669"
+                    >
+                        <svg
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                        >
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="card-title">隐私中心</h2>
+                        <p class="card-subtitle">你的数据只存在你的浏览器里，全部可导出、可删除</p>
+                    </div>
+                </div>
+
+                <!-- 三行承诺 -->
+                <div
+                    style="
+                        background: #f0fdf4;
+                        border: 1px solid #bbf7d0;
+                        border-radius: 10px;
+                        padding: 10px 14px;
+                        margin-bottom: 14px;
+                        font-size: 12px;
+                        line-height: 1.7;
+                        color: #166534;
+                    "
+                >
+                    ❌ 我们没有任何服务器 —— API Key、简历、分析记录全部只存在本机<br />
+                    ❌ 不做任何统计上报 —— 连"安装量"都不跟踪<br />
+                    ✅ AI 请求直连你自己配置的接口，不经任何中间层
+                </div>
+
+                <!-- 网站访问权限 -->
+                <div class="form-group">
+                    <label class="form-label">网站访问权限（可撤销）</label>
+                    <div
+                        id="privacy-origins"
+                        style="display: flex; flex-direction: column; gap: 6px"
+                    >
+                        <p class="text-xs" style="color: var(--text-muted)">加载中…</p>
+                    </div>
+                </div>
+
+                <!-- 本地数据占用 -->
+                <div class="form-group">
+                    <label class="form-label">本地数据占用</label>
+                    <div
+                        id="privacy-storage"
+                        style="display: flex; flex-direction: column; gap: 6px"
+                    >
+                        <p class="text-xs" style="color: var(--text-muted)">加载中…</p>
+                    </div>
+                </div>
+
+                <!-- 操作区 -->
+                <div
+                    style="
+                        display: flex;
+                        gap: 8px;
+                        flex-wrap: wrap;
+                        margin-top: 14px;
+                        padding-top: 12px;
+                        border-top: 1px solid var(--color-border);
+                    "
+                >
+                    <button id="btn-privacy-export" class="btn-secondary text-xs py-1.5 px-3">
+                        导出全部数据（JSON）
+                    </button>
+                    <button id="btn-privacy-import" class="btn-secondary text-xs py-1.5 px-3">
+                        导入备份
+                    </button>
+                    <input
+                        type="file"
+                        id="privacy-import-file"
+                        accept=".json"
+                        style="display: none"
+                    />
+                    <button
+                        id="btn-privacy-clear-all"
+                        class="btn-secondary text-xs py-1.5 px-3"
+                        style="color: var(--color-error); border-color: var(--color-error)"
+                    >
+                        清除全部本地数据
+                    </button>
                 </div>
             </div>
 

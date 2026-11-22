@@ -66,6 +66,27 @@ const dom = {
     btnSaveProfile: $('btn-save-profile'),
     resumeProfilePill: $('resume-profile-pill'),
     profileMeta: $('profile-meta'),
+    // V1.3 P2-MCP：小红书 MCP
+    xhsMcpEnabled: $('xhs-mcp-enabled'),
+    xhsMcpEndpoint: $('xhs-mcp-endpoint'),
+    xhsMcpSearchCount: $('xhs-mcp-search-count'),
+    xhsMcpDetailCount: $('xhs-mcp-detail-count'),
+    xhsMcpToolAuth: $('xhs-mcp-tool-auth'),
+    xhsMcpToolSearch: $('xhs-mcp-tool-search'),
+    xhsMcpToolDetail: $('xhs-mcp-tool-detail'),
+    btnXhsMcpTest: $('btn-xhs-mcp-test'),
+    btnXhsMcpAuth: $('btn-xhs-mcp-auth'),
+    btnXhsMcpSave: $('btn-xhs-mcp-save'),
+    xhsMcpStatusPill: $('xhs-mcp-status-pill'),
+    xhsMcpGuide: $('xhs-mcp-guide'),
+    xhsMcpTestResult: $('xhs-mcp-test-result'),
+    // V2.0 隐私中心
+    privacyOrigins: $('privacy-origins'),
+    privacyStorage: $('privacy-storage'),
+    btnPrivacyExport: $('btn-privacy-export'),
+    btnPrivacyImport: $('btn-privacy-import'),
+    privacyImportFile: $('privacy-import-file'),
+    btnPrivacyClearAll: $('btn-privacy-clear-all'),
 };
 
 // ============================================================
@@ -74,22 +95,27 @@ const dom = {
 
 let toastTimer = null;
 
-function showToast(message, type = 'success') {
+function showToast(message, type = 'success', opts = {}) {
     const toast = dom.toast;
     toast.textContent = message;
     toast.className = 'toast-show';
     if (type === 'success') {
         toast.classList.add('toast-success');
-        toast.classList.remove('toast-error');
+        toast.classList.remove('toast-error', 'toast-warning');
+    } else if (type === 'warning') {
+        toast.classList.add('toast-warning');
+        toast.classList.remove('toast-success', 'toast-error');
     } else {
         toast.classList.add('toast-error');
-        toast.classList.remove('toast-success');
+        toast.classList.remove('toast-success', 'toast-warning');
     }
 
     if (toastTimer) clearTimeout(toastTimer);
+    // V1.3.1：支持 opts.duration 自定义时长（此前调用方传了第三参但签名不收，全部无效）
+    const duration = opts.duration || 3500;
     toastTimer = setTimeout(() => {
         toast.classList.remove('toast-show');
-    }, 3500);
+    }, duration);
 }
 
 // ============================================================
@@ -452,6 +478,9 @@ async function loadConfig() {
 
         // 更新顶部 Pill 和步骤卡
         updateAllStatusPills(config);
+
+        // V1.3 P2-MCP：加载小红书 MCP 配置
+        await loadXhsMcpConfig();
     } catch (e) {
         console.error('加载配置失败:', e);
         showToast('加载配置失败', 'error');
@@ -475,6 +504,40 @@ dom.resume.addEventListener('input', updateCharCount);
 //  保存配置（带按钮三态反馈）
 // ============================================================
 
+// ============================================================
+//  宿主权限动态授权（V1.3.1 权限收敛）
+//  manifest 不再静态申请 <all_urls>；用户保存 API / MCP 配置时，
+//  借助点击手势运行时申请该域名的访问权限。拒绝时给出明确后果说明。
+// ============================================================
+
+function originPatternOf(url) {
+    try {
+        const u = new URL(url);
+        if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+        return `${u.protocol}//${u.host}/*`;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * 确保已授权访问某个 URL 的宿主（可选权限）。
+ * @returns {Promise<boolean>} 是否已授权
+ */
+async function ensureHostPermission(url) {
+    const pattern = originPatternOf(url);
+    if (!pattern) return true; // URL 异常时交给后续请求逻辑报错
+    try {
+        const already = await chrome.permissions.contains({ origins: [pattern] });
+        if (already) return true;
+        const granted = await chrome.permissions.request({ origins: [pattern] });
+        return granted;
+    } catch (e) {
+        console.warn('[permissions] 授权流程异常', e);
+        return false;
+    }
+}
+
 async function saveApiConfig() {
     const apiKey = dom.apiKey.value.trim();
     if (!apiKey) {
@@ -494,6 +557,17 @@ async function saveApiConfig() {
     setButtonState(dom.btnSaveApi, 'loading', '保存中...');
 
     try {
+        // V1.3.1 权限收敛：manifest 不再申请 <all_urls>，
+        // 保存时（有用户手势）动态申请该 API 域名的访问权限
+        const granted = await ensureHostPermission(config.apiUrl);
+        if (!granted) {
+            showToast(
+                '⚠️ 未授权访问该 API 域名：分析功能将无法使用。可稍后重新点"保存 API"再授权。',
+                'warning',
+                { duration: 6000 }
+            );
+        }
+
         // 4 个字段一次性保存到 sync：apiType / apiKey / apiUrl / modelName
         await chrome.storage.sync.set(config);
 
@@ -555,7 +629,11 @@ async function saveResume() {
 
         const fresh = await getCurrentConfig();
         updateAllStatusPills(fresh);
-        if (typeof updateStepCards === 'function') updateStepCards(fresh);
+        // V1.3.1 修复：此前误传整个配置对象 → apiDone 恒为真、resumeDone 为 undefined，
+        // 步骤卡 2/3 保存简历后永远回退显示"未配置"
+        if (typeof updateStepCards === 'function') {
+            updateStepCards(!!(fresh.apiKey && fresh.apiUrl), !!fresh.resume);
+        }
 
         setButtonState(dom.btnSaveResume, 'success', '✓ 已保存');
         showToast(`简历已保存 ✓（${resume.length.toLocaleString()} 字）`);
@@ -712,18 +790,23 @@ async function extractResumeInfo(opts = {}) {
     try {
         const tpl = await promptStore.getActiveTemplate('resume-extraction');
         const template = tpl?.template || '';
-        const prompt = template.replace(/\{resume\}/g, resume);
+        // V1.3.1 修复：用函数替换器，避免简历内容里的 $&/$'/$$ 等 $ 序列被解释为替换模式
+        const prompt = template.replace(/\{resume\}/g, () => resume);
 
         // 复用 sidepanel 的消息模式：让 background.js 转发 AI 请求
+        // V1.3.1 修复：字段必须包在 payload 里（background 端 handleCallAi(message.payload)），
+        //  此前平铺在顶层导致 AI 提取永远报"请先填写 API Base URL"
         const content = await new Promise((resolve, reject) => {
             chrome.runtime.sendMessage(
                 {
                     action: 'callAi',
-                    apiUrl: config.apiUrl,
-                    apiKey: config.apiKey,
-                    apiType: config.apiType,
-                    modelName: config.modelName,
-                    prompt,
+                    payload: {
+                        apiUrl: config.apiUrl,
+                        apiKey: config.apiKey,
+                        apiType: config.apiType,
+                        modelName: config.modelName,
+                        prompt,
+                    },
                 },
                 (response) => {
                     if (chrome.runtime.lastError)
@@ -883,6 +966,237 @@ async function testApiConnection() {
 }
 
 // ============================================================
+//  小红书 MCP 配置（V1.3 P2-MCP）
+// ============================================================
+
+const XHS_MCP_STORAGE_KEY = 'xhsMcpConfig';
+const XHS_MCP_DEFAULTS = {
+    enabled: true,
+    endpoint: 'http://localhost:18060/mcp',
+    transport: 'http',
+    searchCount: 10,
+    detailCount: 5,
+    toolNames: {
+        auth: 'check_login_status',
+        search: 'search_feeds',
+        detail: 'get_feed_detail',
+    },
+};
+
+function getXhsMcpConfigFromForm() {
+    return {
+        enabled: dom.xhsMcpEnabled?.checked ?? true,
+        endpoint: (dom.xhsMcpEndpoint?.value || '').trim() || XHS_MCP_DEFAULTS.endpoint,
+        transport: 'http',
+        searchCount: Math.min(
+            50,
+            Math.max(1, parseInt(dom.xhsMcpSearchCount?.value, 10) || XHS_MCP_DEFAULTS.searchCount)
+        ),
+        detailCount: Math.min(
+            20,
+            Math.max(1, parseInt(dom.xhsMcpDetailCount?.value, 10) || XHS_MCP_DEFAULTS.detailCount)
+        ),
+        toolNames: {
+            auth: (dom.xhsMcpToolAuth?.value || '').trim() || XHS_MCP_DEFAULTS.toolNames.auth,
+            search: (dom.xhsMcpToolSearch?.value || '').trim() || XHS_MCP_DEFAULTS.toolNames.search,
+            detail: (dom.xhsMcpToolDetail?.value || '').trim() || XHS_MCP_DEFAULTS.toolNames.detail,
+        },
+    };
+}
+
+async function loadXhsMcpConfig() {
+    try {
+        const data = await chrome.storage.sync.get(XHS_MCP_STORAGE_KEY);
+        const cfg = { ...XHS_MCP_DEFAULTS, ...(data[XHS_MCP_STORAGE_KEY] || {}) };
+
+        if (dom.xhsMcpEnabled) dom.xhsMcpEnabled.checked = cfg.enabled;
+        if (dom.xhsMcpEndpoint) dom.xhsMcpEndpoint.value = cfg.endpoint;
+        if (dom.xhsMcpSearchCount) dom.xhsMcpSearchCount.value = String(cfg.searchCount);
+        if (dom.xhsMcpDetailCount) dom.xhsMcpDetailCount.value = String(cfg.detailCount);
+        if (dom.xhsMcpToolAuth) dom.xhsMcpToolAuth.value = cfg.toolNames.auth;
+        if (dom.xhsMcpToolSearch) dom.xhsMcpToolSearch.value = cfg.toolNames.search;
+        if (dom.xhsMcpToolDetail) dom.xhsMcpToolDetail.value = cfg.toolNames.detail;
+
+        updateXhsMcpStatusPill(cfg, null);
+    } catch (e) {
+        console.error('[loadXhsMcpConfig] 失败:', e);
+    }
+}
+
+async function saveXhsMcpConfig() {
+    const cfg = getXhsMcpConfigFromForm();
+
+    setButtonState(dom.btnXhsMcpSave, 'loading', '保存中...');
+    try {
+        // V1.3.1 权限收敛：MCP 端点（默认 localhost:18060）同样走动态授权
+        const granted = await ensureHostPermission(cfg.endpoint);
+        if (!granted) {
+            showToast('⚠️ 未授权访问该端点：公司研究功能将无法连接 MCP Server。', 'warning', {
+                duration: 6000,
+            });
+        }
+        await chrome.storage.sync.set({ [XHS_MCP_STORAGE_KEY]: cfg });
+        updateXhsMcpStatusPill(cfg, null);
+        setButtonState(dom.btnXhsMcpSave, 'success', '✓ 已保存');
+        showToast('小红书 MCP 配置已保存 ✓');
+        setTimeout(() => setButtonState(dom.btnXhsMcpSave, 'idle', '保存配置'), 2000);
+    } catch (e) {
+        console.error('[saveXhsMcpConfig] 失败:', e);
+        setButtonState(dom.btnXhsMcpSave, 'error', '✗ 保存失败');
+        showToast('保存失败：' + (e?.message || '请重试'), 'error');
+        setTimeout(() => setButtonState(dom.btnXhsMcpSave, 'idle', '保存配置'), 2500);
+    }
+}
+
+function updateXhsMcpStatusPill(cfg, authResult) {
+    if (!dom.xhsMcpStatusPill) return;
+
+    if (!cfg || !cfg.enabled) {
+        setStatusPill(dom.xhsMcpStatusPill, 'empty', '已禁用');
+        return;
+    }
+
+    if (authResult === null || authResult === undefined) {
+        // 仅保存/加载时，不知道连接状态，显示"已配置"
+        setStatusPill(dom.xhsMcpStatusPill, 'ok', '✓ 已配置');
+        return;
+    }
+
+    if (authResult.loggedIn) {
+        const name = authResult.account?.nickname || authResult.account?.userId || '已登录';
+        setStatusPill(dom.xhsMcpStatusPill, 'ok', `✓ ${name}`);
+    } else {
+        setStatusPill(dom.xhsMcpStatusPill, 'error', '! 未登录');
+    }
+}
+
+function showXhsMcpGuide(type, message) {
+    if (!dom.xhsMcpGuide) return;
+    dom.xhsMcpGuide.classList.remove('hidden', 'test-success', 'test-error', 'test-info');
+    dom.xhsMcpGuide.classList.add(`test-${type}`);
+    dom.xhsMcpGuide.innerHTML = message;
+}
+
+function hideXhsMcpGuide() {
+    if (!dom.xhsMcpGuide) return;
+    dom.xhsMcpGuide.classList.add('hidden');
+}
+
+function getXhsMcpSetupGuideHtml() {
+    return `
+        <div style="text-align:left">
+            <p class="text-xs font-semibold mb-1" style="color: var(--color-warning)">如何启动小红书 MCP Server</p>
+            <ol class="text-[11px] leading-relaxed" style="color: var(--color-text-secondary); padding-left: 16px; margin: 4px 0">
+                <li>安装 Docker 或 Go 环境</li>
+                <li>执行：<code style="background:#f1f5f9;padding:1px 4px;border-radius:4px">docker run -p 18060:18060 xpzouying/xiaohongshu-mcp</code></li>
+                <li>首次使用需运行登录工具并扫码完成授权</li>
+                <li>点击上方「检测登录状态」确认连接</li>
+            </ol>
+            <p class="text-[10px] mt-1" style="color: var(--color-text-muted)">
+                源码与更多启动方式见：<a href="https://github.com/xpzouying/xiaohongshu-mcp" target="_blank" rel="noopener" style="color:#6366f1">xpzouying/xiaohongshu-mcp</a>
+            </p>
+        </div>
+    `;
+}
+
+async function testXhsMcpConnection() {
+    const cfg = getXhsMcpConfigFromForm();
+    if (!cfg.endpoint) {
+        showXhsMcpGuide('error', '请先填写 MCP 端点地址');
+        return;
+    }
+
+    setButtonState(dom.btnXhsMcpTest, 'loading', '测试中...');
+    hideXhsMcpGuide();
+    showXhsMcpGuide('info', '⏳ 正在连接 MCP Server...');
+
+    try {
+        const resp = await chrome.runtime.sendMessage({
+            action: 'xhsResearch',
+            payload: { method: 'checkAuth', params: {} },
+        });
+
+        if (chrome.runtime.lastError) {
+            throw new Error(chrome.runtime.lastError.message);
+        }
+        if (!resp || !resp.ok) {
+            const err = new Error(resp?.error || 'MCP 请求失败');
+            err.code = resp?.code;
+            throw err;
+        }
+
+        const auth = resp.result || {};
+        updateXhsMcpStatusPill(cfg, auth);
+        if (auth.loggedIn) {
+            showXhsMcpGuide('success', `✅ MCP Server 可连接，小红书账号已登录。`);
+        } else {
+            showXhsMcpGuide(
+                'error',
+                `❌ MCP Server 可连接，但小红书账号未登录。<br/>${getXhsMcpSetupGuideHtml()}`
+            );
+        }
+        setButtonState(dom.btnXhsMcpTest, 'success', '✓ 连接成功');
+        setTimeout(() => setButtonState(dom.btnXhsMcpTest, 'idle', '连接测试'), 2000);
+    } catch (e) {
+        console.error('[testXhsMcpConnection] 失败:', e);
+        const code = e?.code || '';
+        const isConnectionError = /CONNECTION_FAILED|TIMEOUT|Failed to fetch|无法连接/i.test(
+            String(code) + e.message
+        );
+        if (isConnectionError) {
+            showXhsMcpGuide(
+                'error',
+                `❌ 无法连接到 MCP Server（${cfg.endpoint}）<br/>${getXhsMcpSetupGuideHtml()}`
+            );
+        } else {
+            showXhsMcpGuide('error', '❌ ' + (e?.message || '连接失败'));
+        }
+        setButtonState(dom.btnXhsMcpTest, 'error', '✗ 失败');
+        setTimeout(() => setButtonState(dom.btnXhsMcpTest, 'idle', '连接测试'), 2500);
+    }
+}
+
+async function checkXhsMcpAuth() {
+    const cfg = getXhsMcpConfigFromForm();
+    setButtonState(dom.btnXhsMcpAuth, 'loading', '检测中...');
+    hideXhsMcpGuide();
+    showXhsMcpGuide('info', '⏳ 正在检测小红书登录状态...');
+
+    try {
+        const resp = await chrome.runtime.sendMessage({
+            action: 'xhsResearch',
+            payload: { method: 'checkAuth', params: {} },
+        });
+
+        if (chrome.runtime.lastError) throw new Error(chrome.runtime.lastError.message);
+        if (!resp || !resp.ok) {
+            const err = new Error(resp?.error || '检测失败');
+            err.code = resp?.code;
+            throw err;
+        }
+
+        const auth = resp.result || {};
+        updateXhsMcpStatusPill(cfg, auth);
+        if (auth.loggedIn) {
+            showXhsMcpGuide('success', `✅ 小红书账号已登录。`);
+            setButtonState(dom.btnXhsMcpAuth, 'success', '✓ 已登录');
+        } else {
+            showXhsMcpGuide(
+                'error',
+                `❌ 小红书账号未登录。<br/>请在 MCP Server 所在终端运行登录工具并扫码。`
+            );
+            setButtonState(dom.btnXhsMcpAuth, 'error', '✗ 未登录');
+        }
+        setTimeout(() => setButtonState(dom.btnXhsMcpAuth, 'idle', '检测登录状态'), 2000);
+    } catch (e) {
+        console.error('[checkXhsMcpAuth] 失败:', e);
+        showXhsMcpGuide('error', '❌ ' + (e?.message || '检测失败'));
+        setButtonState(dom.btnXhsMcpAuth, 'error', '✗ 失败');
+        setTimeout(() => setButtonState(dom.btnXhsMcpAuth, 'idle', '检测登录状态'), 2500);
+    }
+}
+
+// ============================================================
 //  事件绑定
 // ============================================================
 
@@ -905,6 +1219,28 @@ if (dom.btnSaveProfile) dom.btnSaveProfile.addEventListener('click', saveResumeP
     if (dom[k])
         dom[k].addEventListener('input', () => {
             setStatusPill(dom.resumeProfilePill, 'empty', '待保存');
+        });
+});
+
+// ===== V1.3 P2-MCP 小红书 MCP 事件 =====
+if (dom.btnXhsMcpSave) dom.btnXhsMcpSave.addEventListener('click', saveXhsMcpConfig);
+if (dom.btnXhsMcpTest) dom.btnXhsMcpTest.addEventListener('click', testXhsMcpConnection);
+if (dom.btnXhsMcpAuth) dom.btnXhsMcpAuth.addEventListener('click', checkXhsMcpAuth);
+
+// MCP 端点/数量/工具名变化时，pill 回到「已配置」未知连接状态
+[
+    'xhsMcpEnabled',
+    'xhsMcpEndpoint',
+    'xhsMcpSearchCount',
+    'xhsMcpDetailCount',
+    'xhsMcpToolAuth',
+    'xhsMcpToolSearch',
+    'xhsMcpToolDetail',
+].forEach((k) => {
+    if (dom[k])
+        dom[k].addEventListener('input', () => {
+            updateXhsMcpStatusPill(getXhsMcpConfigFromForm(), null);
+            hideXhsMcpGuide();
         });
 });
 
@@ -993,17 +1329,266 @@ function showReloadExtensionBanner() {
     document.getElementById('re-banner-dismiss')?.addEventListener('click', () => banner.remove());
 }
 
+// ============================================================
+//  隐私中心（V2.0）：权限可视化 + 数据占用 + 导出/导入/清除
+// ============================================================
+
+const STORAGE_KEY_LABELS = {
+    chatHistory: '分析记录',
+    resume: '简历内容',
+    resumeProfile: '简历概要',
+    stickyNotes: '求职便利贴',
+    appLogs: '运行日志',
+    promptSystemV1: '提示词模板',
+    xhsMcpConfig: '小红书 MCP 配置',
+    xhsResearchLastSnapshot: '公司研究快照',
+    cardStyle: '卡片样式偏好',
+};
+
+/** 已知静态权限 → 中文说明（不可撤销，仅展示） */
+const STATIC_PERMISSION_LABELS = {
+    activeTab: '当前标签页',
+    scripting: '内容注入',
+    storage: '本地存储',
+    clipboardWrite: '剪贴板写入',
+    sidePanel: '侧边栏',
+};
+
+function formatBytes(n) {
+    if (!n && n !== 0) return '—';
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+    return `${(n / 1024 / 1024).toFixed(2)} MB`;
+}
+
+function escHtml(s) {
+    const div = document.createElement('div');
+    div.textContent = s == null ? '' : String(s);
+    return div.innerHTML;
+}
+
+/** 渲染权限面板：静态权限（说明）+ 已授权的可选 origin（可撤销） */
+async function renderPrivacyPermissions() {
+    const container = dom.privacyOrigins;
+    if (!container) return;
+    try {
+        const all = await chrome.permissions.getAll();
+        const permBadges = (all.permissions || [])
+            .map(
+                (p) =>
+                    `<code style="font-size:11px">${escHtml(STATIC_PERMISSION_LABELS[p] || p)}</code>`
+            )
+            .join(' ');
+
+        const origins = all.origins || [];
+        const originRows = origins
+            .map((o) => {
+                if (/zhipin\.com/.test(o)) {
+                    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--color-bg-elevated);padding:7px 10px;border-radius:8px;">
+                        <span class="text-xs" style="color:var(--text-primary)">🔒 ${escHtml(o)}</span>
+                        <span class="text-[10px]" style="color:var(--text-muted)">Boss直聘 · 核心功能，不可撤销</span>
+                    </div>`;
+                }
+                return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--color-bg-elevated);padding:7px 10px;border-radius:8px;">
+                    <span class="text-xs" style="color:var(--text-primary)">🌐 ${escHtml(o)}</span>
+                    <button type="button" class="privacy-revoke-btn text-[10px]" data-origin="${escHtml(o)}"
+                        style="border:none;background:none;color:var(--color-error);cursor:pointer;font-weight:600;">
+                        撤销
+                    </button>
+                </div>`;
+            })
+            .join('');
+
+        container.innerHTML = `
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:${originRows ? '8px' : '0'};">${permBadges}</div>
+            ${originRows || '<p class="text-xs" style="color:var(--text-muted)">未授权任何额外网站（AI 域名在保存配置时按需授权）</p>'}
+        `;
+
+        container.querySelectorAll('.privacy-revoke-btn').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const origin = btn.dataset.origin;
+                if (
+                    !confirm(
+                        `撤销对 ${origin} 的访问授权？\n撤销后，如该域名是你配置的 API 地址，分析功能将不可用（可重新保存配置恢复授权）。`
+                    )
+                )
+                    return;
+                try {
+                    await chrome.permissions.remove({ origins: [origin] });
+                    showToast(`已撤销 ${origin}`);
+                    renderPrivacyPermissions();
+                } catch (e) {
+                    showToast('撤销失败：' + (e?.message || ''), 'error');
+                }
+            });
+        });
+    } catch (e) {
+        container.innerHTML = `<p class="text-xs" style="color:var(--color-error)">权限读取失败：${escHtml(e?.message || '')}</p>`;
+    }
+}
+
+/** 渲染本地数据占用明细（按 key 分项 + 分项清除按钮） */
+async function renderPrivacyStorage() {
+    const container = dom.privacyStorage;
+    if (!container) return;
+    try {
+        const local = await chrome.storage.local.get(null);
+        const rows = Object.keys(local)
+            .map((key) => {
+                const bytes = new Blob([JSON.stringify(local[key] ?? '')]).size;
+                const label =
+                    STORAGE_KEY_LABELS[key] || (key.startsWith('aiCache:') ? '分析缓存' : key);
+                return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--color-bg-elevated);padding:7px 10px;border-radius:8px;">
+                    <span class="text-xs" style="color:var(--text-primary)">${escHtml(label)}</span>
+                    <span style="display:flex;align-items:center;gap:10px;">
+                        <span class="text-[10px]" style="color:var(--text-muted)">${formatBytes(bytes)}</span>
+                        <button type="button" class="privacy-clear-key text-[10px]" data-key="${escHtml(key)}"
+                            style="border:none;background:none;color:var(--color-error);cursor:pointer;font-weight:600;">
+                            清除
+                        </button>
+                    </span>
+                </div>`;
+            })
+            .join('');
+        const total = new Blob([JSON.stringify(local)]).size;
+        container.innerHTML =
+            (rows || '<p class="text-xs" style="color:var(--text-muted)">暂无本地数据</p>') +
+            `<p class="text-[10px] mt-1" style="color:var(--text-muted)">合计约 ${formatBytes(total)}（chrome.storage.local 上限 10MB）</p>`;
+
+        container.querySelectorAll('.privacy-clear-key').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const key = btn.dataset.key;
+                const label =
+                    STORAGE_KEY_LABELS[key] || (key.startsWith('aiCache:') ? '分析缓存' : key);
+                if (!confirm(`确定清除「${label}」？此操作不可恢复。`)) return;
+                try {
+                    await chrome.storage.local.remove(key);
+                    showToast(`已清除「${label}」`);
+                    renderPrivacyStorage();
+                } catch (e) {
+                    showToast('清除失败：' + (e?.message || ''), 'error');
+                }
+            });
+        });
+    } catch (e) {
+        container.innerHTML = `<p class="text-xs" style="color:var(--color-error)">数据读取失败：${escHtml(e?.message || '')}</p>`;
+    }
+}
+
+/** 导出全部本地数据（JSON，含版本标记） */
+async function exportPrivacyData() {
+    try {
+        const [local, sync] = await Promise.all([
+            chrome.storage.local.get(null),
+            chrome.storage.sync.get(null),
+        ]);
+        const payload = {
+            _meta: {
+                app: 'boss-assistant',
+                version: '2.0.0',
+                exportedAt: new Date().toISOString(),
+                note: '含 API Key（sync 区）与全部本地数据，请妥善保管备份文件',
+            },
+            local,
+            sync,
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], {
+            type: 'application/json',
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `boss-assistant-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('已导出备份文件（含 API Key，请妥善保管）', 'warning', { duration: 5000 });
+    } catch (e) {
+        showToast('导出失败：' + (e?.message || ''), 'error');
+    }
+}
+
+/** 导入备份（restore local + sync 区，meta 校验 + 覆盖确认） */
+function importPrivacyData(file) {
+    const reader = new FileReader();
+    reader.onload = async () => {
+        try {
+            const payload = JSON.parse(String(reader.result || ''));
+            if (!payload || payload._meta?.app !== 'boss-assistant') {
+                showToast('不是本插件的备份文件（缺少 _meta 标记）', 'error');
+                return;
+            }
+            if (
+                !confirm(
+                    `导入 ${payload._meta.exportedAt || '未知时间'} 的备份？\n将覆盖当前的同名数据（包括分析记录与简历）。`
+                )
+            )
+                return;
+            if (payload.local && typeof payload.local === 'object') {
+                const clean = Object.fromEntries(
+                    Object.entries(payload.local).filter(([k]) => !k.startsWith('_'))
+                );
+                await chrome.storage.local.set(clean);
+            }
+            if (payload.sync && typeof payload.sync === 'object') {
+                const clean = Object.fromEntries(
+                    Object.entries(payload.sync).filter(([k]) => !k.startsWith('_'))
+                );
+                await chrome.storage.sync.set(clean);
+            }
+            showToast('备份已恢复 ✓ 页面将刷新以重新加载配置');
+            setTimeout(() => location.reload(), 1200);
+        } catch (e) {
+            showToast('导入失败：文件格式不正确', 'error');
+        }
+    };
+    reader.onerror = () => showToast('读取文件失败', 'error');
+    reader.readAsText(file);
+}
+
+/** 清除全部本地数据（二次确认） */
+async function clearAllPrivacyData() {
+    if (
+        !confirm(
+            '⚠️ 将清除全部本地数据：分析记录、简历、提示词模板、缓存、日志。\n\n此操作不可恢复！建议先「导出全部数据」备份。\n\n确定继续？'
+        )
+    )
+        return;
+    if (!confirm('再次确认：真的要清除全部本地数据吗？')) return;
+    try {
+        await chrome.storage.local.clear();
+        showToast('已清除全部本地数据，页面将刷新');
+        setTimeout(() => location.reload(), 1200);
+    } catch (e) {
+        showToast('清除失败：' + (e?.message || ''), 'error');
+    }
+}
+
+function initPrivacyCenter() {
+    renderPrivacyPermissions();
+    renderPrivacyStorage();
+    dom.btnPrivacyExport?.addEventListener('click', exportPrivacyData);
+    dom.btnPrivacyImport?.addEventListener('click', () => dom.privacyImportFile?.click());
+    dom.privacyImportFile?.addEventListener('change', (e) => {
+        const file = e.target?.files?.[0];
+        if (file) importPrivacyData(file);
+        e.target.value = ''; // 允许重复选择同一文件
+    });
+    dom.btnPrivacyClearAll?.addEventListener('click', clearAllPrivacyData);
+}
+
 async function init() {
     const alive = await pingBackground();
     if (!alive) {
         showReloadExtensionBanner();
-        // ⚠️ ping 失败时不要静默往下走，所有依赖 SW 的功能都不可用
-        return;
+        // V1.3.1 修复：此前 ping 失败直接 return → SW 冷启动慢（低端机/首装）时
+        // 整个设置页空白。loadConfig 读的是 storage（不依赖 SW），照常执行，
+        // 只有"连接测试/AI 提取"这类真正依赖 SW 的功能在点击时会得到明确报错。
     }
     await loadConfig();
     await loadResumeProfile(); // FEATURE-002 加载概要
     initDebugConsole();
     wrapRuntimeSendMessage();
+    initPrivacyCenter(); // V2.0 隐私中心（不依赖 SW，storage/permissions API 在页面上下文可用）
 }
 
 // ============================================================

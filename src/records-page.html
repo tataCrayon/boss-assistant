@@ -142,6 +142,158 @@
                 color: var(--text-secondary);
             }
 
+            /* 视图切换 */
+            .view-switcher {
+                display: inline-flex;
+                background: var(--bg-elevated);
+                border-radius: 8px;
+                padding: 2px;
+                gap: 2px;
+            }
+            .view-switcher button {
+                padding: 6px 14px;
+                border: none;
+                background: transparent;
+                color: var(--text-muted);
+                font-size: 12px;
+                font-weight: 600;
+                border-radius: 6px;
+                cursor: pointer;
+                transition: all 0.2s;
+            }
+            .view-switcher button:hover {
+                color: var(--text-secondary);
+            }
+            .view-switcher button.active {
+                background: #fff;
+                color: var(--color-primary);
+                box-shadow: var(--shadow-sm);
+            }
+
+            /* 统计摘要栏 */
+            .summary-bar {
+                padding: 10px 24px;
+                background: var(--bg-card);
+                border-bottom: 1px solid var(--border);
+            }
+            .summary-bar-inner {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 8px 14px;
+                background: var(--bg-elevated);
+                border-radius: 8px;
+                font-size: 12px;
+                flex-wrap: wrap;
+            }
+            .summary-item {
+                display: flex;
+                align-items: center;
+                gap: 4px;
+            }
+            .summary-divider {
+                width: 1px;
+                height: 14px;
+                background: var(--border);
+            }
+
+            /* 分组视图 */
+            .group-view {
+                padding: 16px 24px;
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+                gap: 14px;
+            }
+            .group-card {
+                background: var(--bg-card);
+                border-radius: 12px;
+                padding: 14px;
+                box-shadow: var(--shadow-sm);
+                border: 1px solid var(--border);
+            }
+            .group-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-start;
+                margin-bottom: 10px;
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+            .group-title {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .group-badge {
+                display: inline-block;
+                padding: 3px 10px;
+                background: rgba(139, 92, 246, 0.1);
+                color: var(--color-primary);
+                font-size: 12px;
+                font-weight: 700;
+                border-radius: 6px;
+            }
+            .group-count {
+                font-size: 11px;
+                color: var(--text-muted);
+            }
+            .group-stats {
+                display: flex;
+                gap: 10px;
+                font-size: 11px;
+                color: var(--text-muted);
+                flex-wrap: wrap;
+            }
+            .group-stat strong {
+                color: var(--text-secondary);
+                font-weight: 600;
+            }
+            .group-skills {
+                margin-bottom: 10px;
+                font-size: 11px;
+                line-height: 1.6;
+            }
+            .group-skills-label {
+                color: var(--text-muted);
+            }
+            .group-skill-tag {
+                display: inline-block;
+                padding: 1px 6px;
+                margin: 1px 2px;
+                background: rgba(59, 130, 246, 0.1);
+                color: var(--color-info);
+                border-radius: 4px;
+                font-size: 10px;
+            }
+            .group-jobs {
+                border-top: 1px dashed var(--border);
+                padding-top: 8px;
+            }
+            .group-job-item {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                padding: 4px 0;
+                font-size: 11px;
+                flex-wrap: wrap;
+            }
+            .group-job-score {
+                margin-left: auto;
+                padding: 1px 6px;
+                background: rgba(245, 158, 11, 0.1);
+                color: var(--color-warning);
+                border-radius: 4px;
+                font-weight: 600;
+                font-size: 10px;
+            }
+            .group-more {
+                font-size: 10px;
+                color: var(--text-muted);
+                text-align: center;
+                padding: 4px 0;
+                font-style: italic;
+            }
+
             /* Table */
             .table-wrap {
                 padding: 0 24px 24px;
@@ -193,6 +345,10 @@
             .badge-analyzed {
                 background: #ede9fe;
                 color: #6d28d9;
+            }
+            .badge-batch-analyzed {
+                background: #e0f2fe;
+                color: #0369a1;
             }
             .badge-pending {
                 background: #f1f5f9;
@@ -328,6 +484,12 @@
             .toast.show {
                 opacity: 1;
             }
+            .toast.toast-success {
+                background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            }
+            .toast.toast-error {
+                background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            }
 
             /* Responsive */
             @media (max-width: 768px) {
@@ -356,6 +518,7 @@
             <select id="status-filter" aria-label="状态筛选">
                 <option value="all">全部状态</option>
                 <option value="analyzed">已分析</option>
+                <option value="batch-analyzed">批量已分析</option>
                 <option value="pending">待沟通</option>
                 <option value="chatting">沟通中</option>
                 <option value="interviewed">已面试</option>
@@ -368,34 +531,48 @@
                 <option value="mid">60-80%</option>
                 <option value="low">&lt;60%</option>
             </select>
+            <select id="city-filter" aria-label="城市筛选">
+                <option value="all">全部城市</option>
+            </select>
+            <div class="view-switcher">
+                <button id="btn-view-list" class="active">列表视图</button>
+                <button id="btn-view-group">分组聚合</button>
+            </div>
             <button class="btn-primary" id="btn-export">导出 CSV</button>
         </div>
 
-        <div class="table-wrap">
-            <table id="records-table">
-                <thead>
-                    <tr>
-                        <th style="width: 30px">#</th>
-                        <th>岗位</th>
-                        <th>公司</th>
-                        <th>薪资</th>
-                        <th>匹配度</th>
-                        <th>评级</th>
-                        <th>状态</th>
-                        <th>自荐语</th>
-                        <th>分析时间</th>
-                        <th style="width: 60px">操作</th>
-                    </tr>
-                </thead>
-                <tbody id="tbody"></tbody>
-            </table>
-            <div class="empty" id="empty" style="display: none">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                </svg>
-                <p>暂无分析记录</p>
+        <div class="summary-bar" id="summary-bar"></div>
+
+        <div id="list-view">
+            <div class="table-wrap">
+                <table id="records-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 30px">#</th>
+                            <th>岗位</th>
+                            <th>公司</th>
+                            <th>城市</th>
+                            <th>薪资</th>
+                            <th>匹配度</th>
+                            <th>评级</th>
+                            <th>状态</th>
+                            <th>自荐语</th>
+                            <th>分析时间</th>
+                            <th style="width: 60px">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody"></tbody>
+                </table>
+                <div class="empty" id="empty" style="display: none">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                    </svg>
+                    <p>暂无分析记录</p>
+                </div>
             </div>
         </div>
+
+        <div id="group-view" class="group-view" style="display: none"></div>
 
         <div class="toast" id="toast"></div>
 

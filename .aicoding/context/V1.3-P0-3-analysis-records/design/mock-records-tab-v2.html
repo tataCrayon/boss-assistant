@@ -1,0 +1,961 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>分析记录 Tab 重构 Mock v2 - Boss Assistant</title>
+<style>
+  :root {
+    /* 与项目 tokens.css 对齐 */
+    --color-primary: #8b5cf6;
+    --color-primary-hover: #7c3aed;
+    --color-info: #3b82f6;
+    --color-success: #10b981;
+    --color-warning: #f59e0b;
+    --color-error: #ef4444;
+    --text-primary: #1e293b;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --border: rgba(226, 232, 240, 0.8);
+    --color-bg-elevated: #f9fafb;
+    --color-bg-subtle: #f3f4f6;
+    --glass-bg: rgba(255, 255, 255, 0.72);
+    --glass-bg-hover: rgba(255, 255, 255, 0.88);
+    --gradient-primary: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    --gradient-primary-soft: linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%);
+    --gradient-indigo-soft: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+    --gradient-purple-soft: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%);
+    --gradient-blue-soft: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+    --gradient-emerald-soft: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+    --gradient-yellow-pill: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    --gradient-orange-soft: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+    --shadow-sm: 0 2px 8px 0 rgba(139, 92, 246, 0.08);
+    --shadow-md: 0 8px 24px 0 rgba(139, 92, 246, 0.12);
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 18px;
+    --radius-full: 9999px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--gradient-primary-soft);
+    color: var(--text-primary);
+    line-height: 1.5;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+  }
+
+  /* 模拟 400px 侧边栏 */
+  .mock-sidebar {
+    width: 400px;
+    background: var(--glass-bg);
+    backdrop-filter: blur(16px);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    max-height: 90vh;
+  }
+
+  .mock-content {
+    padding: 16px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  /* ============ Hero 区 ============ */
+  .hero {
+    background: var(--gradient-primary);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    color: #fff;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 200px;
+    height: 200px;
+    background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .hero-title {
+    font-size: 16px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+    position: relative;
+  }
+  .hero-subtitle {
+    font-size: 11px;
+    opacity: 0.9;
+    margin-bottom: 14px;
+    position: relative;
+  }
+  .hero-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.95);
+    color: var(--color-primary);
+    padding: 8px 16px;
+    border-radius: var(--radius-full);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s;
+    cursor: pointer;
+    border: none;
+    position: relative;
+  }
+  .hero-cta:hover {
+    background: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  }
+
+  /* ============ 核心指标（4 个 Bento） ============ */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .kpi-card {
+    background: #fff;
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    transition: all 0.2s;
+  }
+  .kpi-card:hover {
+    border-color: var(--color-primary);
+    box-shadow: var(--shadow-sm);
+  }
+  .kpi-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .kpi-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .kpi-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+  .kpi-value {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  .kpi-trend {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .kpi-trend.up { color: var(--color-success); }
+  .kpi-trend.down { color: var(--color-error); }
+
+  /* ============ 区块标题 ============ */
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    margin-top: 4px;
+  }
+  .section-title-text {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .section-title-meta {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  /* ============ 通用卡片 ============ */
+  .card {
+    background: #fff;
+    border-radius: var(--radius-md);
+    padding: 14px;
+    border: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+
+  /* ============ 求职仪表盘 ============ */
+  .dashboard-mini {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .dashboard-block {
+    background: var(--color-bg-elevated);
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .dashboard-block-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  /* 趋势迷你折线 */
+  .mini-trend {
+    height: 32px;
+    display: flex;
+    align-items: end;
+    gap: 2px;
+  }
+  .mini-trend-bar {
+    flex: 1;
+    background: var(--color-primary);
+    opacity: 0.6;
+    border-radius: 2px 2px 0 0;
+    min-height: 4px;
+  }
+  .mini-trend-bar.peak { opacity: 1; }
+  /* 漏斗 */
+  .funnel-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    margin-bottom: 3px;
+  }
+  .funnel-label {
+    width: 50px;
+    color: var(--text-secondary);
+  }
+  .funnel-bar-bg {
+    flex: 1;
+    height: 8px;
+    background: var(--color-bg-subtle);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .funnel-bar {
+    height: 100%;
+    background: var(--gradient-primary);
+    border-radius: 4px;
+  }
+  .funnel-value {
+    width: 28px;
+    text-align: right;
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  /* ============ 城市筛选 chips ============ */
+  .city-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .city-chip {
+    padding: 4px 10px;
+    border-radius: var(--radius-full);
+    font-size: 11px;
+    font-weight: 500;
+    background: var(--color-bg-elevated);
+    color: var(--text-secondary);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .city-chip:hover {
+    background: var(--gradient-primary-soft);
+    color: var(--color-primary);
+  }
+  .city-chip.active {
+    background: var(--gradient-primary);
+    color: #fff;
+  }
+  .city-chip-count {
+    font-size: 9px;
+    opacity: 0.8;
+    margin-left: 2px;
+  }
+
+  /* ============ 薪资分析（独立卡片） ============ */
+  .salary-card {
+    background: #fff;
+    border-radius: var(--radius-md);
+    padding: 14px;
+    border: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+  .salary-main {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .salary-range-big {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--color-primary);
+  }
+  .salary-meta-row {
+    display: flex;
+    gap: 12px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .salary-meta-item strong {
+    color: var(--color-info);
+  }
+
+  /* ============ 技能热度（独立卡片 + AI 提取状态） ============ */
+  .skill-card {
+    background: #fff;
+    border-radius: var(--radius-md);
+    padding: 14px;
+    border: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+  .skill-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .skill-card-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .skill-extract-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+  .skill-extract-badge {
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+    font-size: 9px;
+    font-weight: 600;
+  }
+  .skill-extract-badge.done {
+    background: var(--gradient-emerald-soft);
+    color: var(--color-success);
+  }
+  .skill-extract-badge.partial {
+    background: var(--gradient-yellow-pill);
+    color: #92400e;
+  }
+  .skill-extract-badge.pending {
+    background: var(--color-bg-elevated);
+    color: var(--text-muted);
+  }
+  .skill-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    font-size: 10px;
+  }
+  .skill-rank {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: var(--color-bg-elevated);
+    flex-shrink: 0;
+  }
+  .skill-rank.top3 {
+    background: var(--gradient-primary);
+    color: #fff;
+  }
+  .skill-name {
+    width: 64px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 500;
+  }
+  .skill-progress-bg {
+    flex: 1;
+    height: 6px;
+    background: var(--color-bg-subtle);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .skill-progress {
+    height: 100%;
+    background: var(--gradient-primary);
+    border-radius: 3px;
+  }
+  .skill-count {
+    width: 24px;
+    text-align: right;
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+  .skill-extract-action {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .skill-extract-progress {
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+  .btn-extract {
+    background: var(--gradient-primary);
+    color: #fff;
+    border: none;
+    padding: 5px 12px;
+    border-radius: var(--radius-full);
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .btn-extract:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+  }
+  .btn-extract:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* ============ 状态分布（紧凑横条） ============ */
+  .status-bar {
+    display: flex;
+    height: 24px;
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+  .status-seg {
+    transition: opacity 0.2s;
+    cursor: pointer;
+  }
+  .status-seg:hover { opacity: 0.85; }
+  .status-seg-analyzed { background: #8b5cf6; }
+  .status-seg-pending { background: #94a3b8; }
+  .status-seg-chatting { background: #3b82f6; }
+  .status-seg-interviewed { background: #f59e0b; }
+  .status-seg-offered { background: #10b981; }
+  .status-seg-rejected { background: #ef4444; }
+  .status-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+  .status-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+  }
+
+  /* ============ 短板雷达（紧凑） ============ */
+  .weakness-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .weakness-tag {
+    padding: 3px 8px;
+    border-radius: var(--radius-full);
+    font-size: 10px;
+    font-weight: 500;
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+  }
+  .weakness-tag-count {
+    font-size: 9px;
+    opacity: 0.7;
+    margin-left: 2px;
+  }
+
+  /* ============ 底部次要操作 ============ */
+  .footer-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 12px;
+    margin-top: 4px;
+    border-top: 1px dashed var(--border);
+  }
+  .btn-secondary {
+    background: var(--color-bg-elevated);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .btn-secondary:hover {
+    background: var(--gradient-primary-soft);
+    color: var(--color-primary);
+    border-color: var(--color-primary);
+  }
+  .btn-danger-text {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 11px;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+  .btn-danger-text:hover { color: var(--color-error); }
+
+  /* ============ 空状态 ============ */
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-muted);
+  }
+  .empty-state svg {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 12px;
+    opacity: 0.4;
+  }
+
+  /* ============ 标注（mock 专用） ============ */
+  .mock-annotation {
+    background: #fef3c7;
+    border-left: 3px solid #f59e0b;
+    padding: 8px 12px;
+    margin: 8px 0;
+    font-size: 11px;
+    color: #92400e;
+    border-radius: 4px;
+  }
+  .mock-label {
+    position: absolute;
+    background: #6366f1;
+    color: #fff;
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+    z-index: 10;
+  }
+</style>
+</head>
+<body>
+<div class="mock-sidebar">
+  <div class="mock-content">
+
+    <!-- ============ Hero 区 ============ -->
+    <div class="hero">
+      <div class="hero-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 3v18h18" />
+          <path d="M7 16l4-4 4 4 5-5" />
+        </svg>
+        分析记录
+      </div>
+      <div class="hero-subtitle">实时跟踪求职进度 · 数据保存在本地</div>
+      <button class="hero-cta">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+          <polyline points="15 3 21 3 21 9" />
+          <line x1="10" y1="14" x2="21" y2="3" />
+        </svg>
+        在线浏览全部记录
+      </button>
+    </div>
+
+    <!-- ============ 核心指标（4 个 Bento，2×2） ============ -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <div class="kpi-icon" style="background: var(--gradient-indigo-soft); color: var(--color-primary);">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M22 11h-6" /><path d="M19 8v6" />
+            </svg>
+          </div>
+          <span class="kpi-label">总记录</span>
+        </div>
+        <div class="kpi-value" style="color: var(--text-primary);">128</div>
+        <div class="kpi-trend up">↑ 本周 +12</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <div class="kpi-icon" style="background: var(--gradient-orange-soft); color: var(--color-warning);">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M12 2v20M2 12h20" />
+            </svg>
+          </div>
+          <span class="kpi-label">本周新增</span>
+        </div>
+        <div class="kpi-value" style="color: var(--color-warning);">12</div>
+        <div class="kpi-trend">较上周 +3</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <div class="kpi-icon" style="background: var(--gradient-purple-soft); color: var(--color-primary);">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M3 3v18h18" /><path d="M7 16l4-4 4 4 5-5" />
+            </svg>
+          </div>
+          <span class="kpi-label">平均匹配</span>
+        </div>
+        <div class="kpi-value" style="color: var(--color-primary);">76%</div>
+        <div class="kpi-trend up">↑ +4%</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <div class="kpi-icon" style="background: var(--gradient-emerald-soft); color: var(--color-success);">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </div>
+          <span class="kpi-label">已获 Offer</span>
+        </div>
+        <div class="kpi-value" style="color: var(--color-success);">3</div>
+        <div class="kpi-trend">面试转化 18%</div>
+      </div>
+    </div>
+
+    <!-- ============ 求职仪表盘 ============ -->
+    <div class="section-title">
+      <span class="section-title-text">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="9" /><rect x="14" y="3" width="7" height="5" />
+          <rect x="14" y="12" width="7" height="9" /><rect x="3" y="16" width="7" height="5" />
+        </svg>
+        求职仪表盘
+      </span>
+      <span class="section-title-meta">近 30 天</span>
+    </div>
+    <div class="card">
+      <div class="dashboard-mini">
+        <!-- 匹配度趋势 -->
+        <div class="dashboard-block">
+          <div class="dashboard-block-label">匹配度趋势</div>
+          <div class="mini-trend">
+            <div class="mini-trend-bar" style="height: 40%"></div>
+            <div class="mini-trend-bar" style="height: 55%"></div>
+            <div class="mini-trend-bar" style="height: 48%"></div>
+            <div class="mini-trend-bar" style="height: 65%"></div>
+            <div class="mini-trend-bar" style="height: 70%"></div>
+            <div class="mini-trend-bar" style="height: 62%"></div>
+            <div class="mini-trend-bar peak" style="height: 85%"></div>
+            <div class="mini-trend-bar" style="height: 78%"></div>
+            <div class="mini-trend-bar peak" style="height: 92%"></div>
+            <div class="mini-trend-bar" style="height: 80%"></div>
+          </div>
+          <div style="font-size: 10px; color: var(--text-muted); margin-top: 4px;">峰值 <strong style="color: var(--color-primary);">92%</strong></div>
+        </div>
+        <!-- 投递节奏 -->
+        <div class="dashboard-block">
+          <div class="dashboard-block-label">投递节奏（8 周）</div>
+          <div class="mini-trend">
+            <div class="mini-trend-bar" style="height: 30%; background: var(--color-info);"></div>
+            <div class="mini-trend-bar" style="height: 45%; background: var(--color-info);"></div>
+            <div class="mini-trend-bar" style="height: 60%; background: var(--color-info);"></div>
+            <div class="mini-trend-bar" style="height: 50%; background: var(--color-info);"></div>
+            <div class="mini-trend-bar" style="height: 70%; background: var(--color-info);"></div>
+            <div class="mini-trend-bar" style="height: 85%; background: var(--color-info);"></div>
+            <div class="mini-trend-bar" style="height: 75%; background: var(--color-info);"></div>
+            <div class="mini-trend-bar peak" style="height: 95%; background: var(--color-info);"></div>
+          </div>
+          <div style="font-size: 10px; color: var(--text-muted); margin-top: 4px;">本周 <strong style="color: var(--color-info);">12</strong> 次</div>
+        </div>
+      </div>
+      <!-- 状态漏斗 -->
+      <div style="margin-top: 10px;">
+        <div class="dashboard-block-label" style="margin-bottom: 8px;">求职转化漏斗</div>
+        <div class="funnel-row">
+          <span class="funnel-label">已分析</span>
+          <div class="funnel-bar-bg"><div class="funnel-bar" style="width: 100%;"></div></div>
+          <span class="funnel-value">128</span>
+        </div>
+        <div class="funnel-row">
+          <span class="funnel-label">沟通中</span>
+          <div class="funnel-bar-bg"><div class="funnel-bar" style="width: 45%;"></div></div>
+          <span class="funnel-value">58</span>
+        </div>
+        <div class="funnel-row">
+          <span class="funnel-label">已面试</span>
+          <div class="funnel-bar-bg"><div class="funnel-bar" style="width: 18%;"></div></div>
+          <span class="funnel-value">23</span>
+        </div>
+        <div class="funnel-row">
+          <span class="funnel-label">Offer</span>
+          <div class="funnel-bar-bg"><div class="funnel-bar" style="width: 3%;"></div></div>
+          <span class="funnel-value">3</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 城市筛选（全局过滤器） ============ -->
+    <div class="section-title">
+      <span class="section-title-text">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+          <circle cx="12" cy="10" r="3" />
+        </svg>
+        城市筛选
+      </span>
+      <span class="section-title-meta">影响下方所有洞察</span>
+    </div>
+    <div class="city-chips">
+      <span class="city-chip active">全部 <span class="city-chip-count">128</span></span>
+      <span class="city-chip">北京 <span class="city-chip-count">42</span></span>
+      <span class="city-chip">上海 <span class="city-chip-count">35</span></span>
+      <span class="city-chip">深圳 <span class="city-chip-count">28</span></span>
+      <span class="city-chip">杭州 <span class="city-chip-count">15</span></span>
+      <span class="city-chip">广州 <span class="city-chip-count">8</span></span>
+    </div>
+
+    <!-- ============ 薪资分析（独立卡片） ============ -->
+    <div class="section-title">
+      <span class="section-title-text">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="1" x2="12" y2="23" />
+          <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+        </svg>
+        薪资分析
+      </span>
+      <span class="section-title-meta" id="salary-city-tag">全部城市</span>
+    </div>
+    <div class="salary-card">
+      <div class="salary-main">
+        <span class="salary-range-big">15-40K</span>
+        <span style="font-size: 11px; color: var(--text-muted);">/ 月</span>
+      </div>
+      <div class="salary-meta-row">
+        <span class="salary-meta-item">中位 <strong>25K</strong></span>
+        <span class="salary-meta-item">均薪 <strong>26K</strong></span>
+        <span class="salary-meta-item">样本 <strong>128</strong></span>
+      </div>
+    </div>
+
+    <!-- ============ 技能热度（独立卡片 + AI 提取状态） ============ -->
+    <div class="section-title">
+      <span class="section-title-text">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+        </svg>
+        技能需求热度
+      </span>
+      <span class="section-title-meta" id="skill-city-tag">全部城市</span>
+    </div>
+    <div class="skill-card">
+      <div class="skill-card-header">
+        <span class="skill-card-title">
+          TOP 10
+          <span class="skill-extract-badge done">AI 已提取</span>
+        </span>
+        <span class="skill-extract-status">128/128 条已分析</span>
+      </div>
+
+      <div class="skill-bar">
+        <span class="skill-rank top3">1</span>
+        <span class="skill-name">Java</span>
+        <div class="skill-progress-bg"><div class="skill-progress" style="width: 95%;"></div></div>
+        <span class="skill-count">89</span>
+      </div>
+      <div class="skill-bar">
+        <span class="skill-rank top3">2</span>
+        <span class="skill-name">Spring</span>
+        <div class="skill-progress-bg"><div class="skill-progress" style="width: 78%;"></div></div>
+        <span class="skill-count">72</span>
+      </div>
+      <div class="skill-bar">
+        <span class="skill-rank top3">3</span>
+        <span class="skill-name">Redis</span>
+        <div class="skill-progress-bg"><div class="skill-progress" style="width: 65%;"></div></div>
+        <span class="skill-count">60</span>
+      </div>
+      <div class="skill-bar">
+        <span class="skill-rank">4</span>
+        <span class="skill-name">K8s</span>
+        <div class="skill-progress-bg"><div class="skill-progress" style="width: 52%;"></div></div>
+        <span class="skill-count">48</span>
+      </div>
+      <div class="skill-bar">
+        <span class="skill-rank">5</span>
+        <span class="skill-name">Kafka</span>
+        <div class="skill-progress-bg"><div class="skill-progress" style="width: 40%;"></div></div>
+        <span class="skill-count">37</span>
+      </div>
+      <div class="skill-bar">
+        <span class="skill-rank">6</span>
+        <span class="skill-name">MySQL</span>
+        <div class="skill-progress-bg"><div class="skill-progress" style="width: 35%;"></div></div>
+        <span class="skill-count">32</span>
+      </div>
+      <div class="skill-bar">
+        <span class="skill-rank">7</span>
+        <span class="skill-name">Dubbo</span>
+        <div class="skill-progress-bg"><div class="skill-progress" style="width: 28%;"></div></div>
+        <span class="skill-count">26</span>
+      </div>
+      <div class="skill-bar">
+        <span class="skill-rank">8</span>
+        <span class="skill-name">Docker</span>
+        <div class="skill-progress-bg"><div class="skill-progress" style="width: 22%;"></div></div>
+        <span class="skill-count">20</span>
+      </div>
+
+      <div class="skill-extract-action">
+        <span class="skill-extract-progress">已提取 128/128 · 最近 2 小时前</span>
+        <button class="btn-extract" disabled>
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+          全部已提取
+        </button>
+      </div>
+    </div>
+
+    <!-- ============ 技能热度 - 部分提取状态（演示） ============ -->
+    <!--
+    <div class="skill-card">
+      <div class="skill-card-header">
+        <span class="skill-card-title">
+          TOP 10
+          <span class="skill-extract-badge partial">部分提取</span>
+        </span>
+        <span class="skill-extract-status">86/128 条已分析</span>
+      </div>
+      ...skill bars...
+      <div class="skill-extract-action">
+        <span class="skill-extract-progress">已提取 86/128 · 还有 42 条待提取</span>
+        <button class="btn-extract">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+          </svg>
+          继续提取
+        </button>
+      </div>
+    </div>
+    -->
+
+    <!-- ============ 状态分布（紧凑横条） ============ -->
+    <div class="card">
+      <div class="skill-card-title" style="margin-bottom: 10px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" /><path d="M12 2a10 10 0 0 1 10 10h-10z" fill="currentColor" opacity="0.2" />
+        </svg>
+        状态分布
+      </div>
+      <div class="status-bar">
+        <div class="status-seg status-seg-analyzed" style="width: 45%;" title="已分析 58"></div>
+        <div class="status-seg status-seg-pending" style="width: 15%;" title="待沟通 19"></div>
+        <div class="status-seg status-seg-chatting" style="width: 20%;" title="沟通中 26"></div>
+        <div class="status-seg status-seg-interviewed" style="width: 12%;" title="已面试 15"></div>
+        <div class="status-seg status-seg-offered" style="width: 3%;" title="已获 Offer 3"></div>
+        <div class="status-seg status-seg-rejected" style="width: 5%;" title="已结束 7"></div>
+      </div>
+      <div class="status-legend">
+        <span class="status-legend-item"><span class="status-dot" style="background: #8b5cf6;"></span>已分析 58</span>
+        <span class="status-legend-item"><span class="status-dot" style="background: #94a3b8;"></span>待沟通 19</span>
+        <span class="status-legend-item"><span class="status-dot" style="background: #3b82f6;"></span>沟通中 26</span>
+        <span class="status-legend-item"><span class="status-dot" style="background: #f59e0b;"></span>已面试 15</span>
+        <span class="status-legend-item"><span class="status-dot" style="background: #10b981;"></span>Offer 3</span>
+        <span class="status-legend-item"><span class="status-dot" style="background: #ef4444;"></span>已结束 7</span>
+      </div>
+    </div>
+
+    <!-- ============ 个人短板雷达（紧凑） ============ -->
+    <div class="card">
+      <div class="skill-card-title" style="margin-bottom: 8px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2" />
+          <line x1="12" y1="22" x2="12" y2="15.5" />
+          <polyline points="22 8.5 12 15.5 2 8.5" />
+        </svg>
+        个人短板雷达
+        <span style="color: var(--color-error); font-size: 10px; margin-left: auto;">反复被提及</span>
+      </div>
+      <div class="weakness-tags">
+        <span class="weakness-tag">分布式事务<span class="weakness-tag-count">×8</span></span>
+        <span class="weakness-tag">JVM 调优<span class="weakness-tag-count">×6</span></span>
+        <span class="weakness-tag">微服务治理<span class="weakness-tag-count">×5</span></span>
+        <span class="weakness-tag">MySQL 索引<span class="weakness-tag-count">×4</span></span>
+        <span class="weakness-tag">并发编程<span class="weakness-tag-count">×3</span></span>
+      </div>
+    </div>
+
+    <!-- ============ 底部次要操作 ============ -->
+    <div class="footer-actions">
+      <button class="btn-secondary">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+        导出 CSV
+      </button>
+      <button class="btn-danger-text">清空所有记录</button>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>
+、

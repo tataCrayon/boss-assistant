@@ -16,6 +16,7 @@
 'use strict';
 
 import { logger } from './infra/logger.js';
+import { XhsMcpClient, MCP_ERROR_CODES } from './core/xhs-mcp-client.js';
 
 const CONTENT_SCRIPT = 'content.js';
 
@@ -66,9 +67,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     // ── 转发到当前活动标签页的 content script ──
     if (
-        ['fetchJd', 'fetchJobInfo', 'insertText', 'dumpListDom', 'fetchJobList'].includes(
-            message.action
-        )
+        [
+            'fetchJd',
+            'fetchJobInfo',
+            'insertText',
+            'dumpListDom',
+            'fetchJobList',
+            'fetchChatContext', // V2.0 沟通助手
+        ].includes(message.action)
     ) {
         relayToActiveTab(message)
             .then(reply)
@@ -78,6 +84,36 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
                     code: 'RELAY_FAILED',
                     error: err?.message || String(err),
                     suggestion: '请确认当前页面是 Boss直聘，并刷新页面后重试。',
+                })
+            );
+        return true;
+    }
+
+    // ── V2.0 沟通助手：HR 来新消息时点亮扩展图标角标 ──
+    if (message.action === 'chatActivity') {
+        reply({ ok: true }); // 立即同步回包；角标操作异步执行即可
+        chrome.action
+            .setBadgeBackgroundColor({ color: '#ef4444' })
+            .then(() => chrome.action.setBadgeText({ text: '…' }))
+            .catch(() => {});
+        return false;
+    }
+
+    if (message.action === 'clearChatBadge') {
+        reply({ ok: true });
+        chrome.action.setBadgeText({ text: '' }).catch(() => {});
+        return false;
+    }
+
+    // ── 批量分析：按 URL 后台静默开 tab 抓 JD（不打断用户当前页面）──
+    if (message.action === 'fetchJdByUrl') {
+        handleFetchJdByUrl(message.payload)
+            .then(reply)
+            .catch((err) =>
+                reply({
+                    ok: false,
+                    code: 'FETCH_BY_URL_FAILED',
+                    error: err?.message || String(err),
                 })
             );
         return true;
@@ -93,7 +129,31 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === 'callAi') {
         handleCallAi(message.payload)
             .then((content) => reply({ ok: true, content }))
+            .catch((err) =>
+                reply({ ok: false, error: err?.message || String(err), code: err?.code })
+            );
+        return true;
+    }
+
+    if (message.action === 'checkHostPermission') {
+        // 供设置页/侧边栏查询"该 API 地址是否已授权"
+        checkHostPermission(message.payload?.url)
+            .then((granted) => reply({ ok: true, granted }))
             .catch((err) => reply({ ok: false, error: err?.message || String(err) }));
+        return true;
+    }
+
+    if (message.action === 'xhsResearch') {
+        handleXhsResearch(message.payload)
+            .then((result) => reply({ ok: true, result }))
+            .catch((err) =>
+                reply({
+                    ok: false,
+                    error: err?.message || String(err),
+                    code: err?.code || MCP_ERROR_CODES.UNKNOWN,
+                    details: err?.details || {},
+                })
+            );
         return true;
     }
 
@@ -139,8 +199,11 @@ async function relayToActiveTab(message) {
     }
 
     // 第一次尝试：直接转发
+    // 注意：content script 返回的业务性失败（如"不在列表页"/"未找到 JD"）是**确定性结果**，
+    // 重试无意义且会再次自动点击 list card（ensureDetailPanel），因此只在"完全没有响应"
+    // （content script 未注入 / 抛异常）时才走重注入 + 重试。
     const firstTry = await sendToContentScript(tab.id, message).catch((e) => ({ __error: e }));
-    if (!firstTry?.__error && firstTry?.ok !== false) {
+    if (!firstTry?.__error) {
         return firstTry;
     }
 
@@ -210,6 +273,76 @@ function sleep(ms) {
 }
 
 // ============================================================
+//  模块 C2：批量分析 - 按 URL 后台静默抓 JD
+// ============================================================
+
+/**
+ * 在后台标签页打开岗位详情页 → 抓取 JD → 关闭标签页。
+ *
+ * 设计要点：
+ *  - active:false 不打断用户当前页面；仅读取内容，零自动点击（合规铁律）
+ *  - content script 由 manifest 声明自动注入，无需手动 executeScript（重复注入会双实例化）
+ *  - 失败返回结构化错误，调用方（批量分析）降级为"仅用岗位元信息"继续
+ */
+async function handleFetchJdByUrl(payload) {
+    const { url } = payload || {};
+    if (!isZhipinUrl(url)) {
+        return {
+            ok: false,
+            code: 'WRONG_PAGE',
+            error: `不是有效的 Boss直聘岗位链接`,
+            suggestion: '该岗位将跳过 JD 抓取，使用岗位基本信息分析。',
+        };
+    }
+
+    let tabId = null;
+    try {
+        const tab = await chrome.tabs.create({ url, active: false });
+        tabId = tab.id;
+        await waitForTabComplete(tabId, 15_000);
+        // 等 DOM 渲染稳定（Boss 详情页有异步渲染区块）
+        await sleep(800);
+
+        // 第一次尝试
+        let res = await sendToContentScript(tabId, { action: 'fetchJd' }).catch(() => null);
+        // content script 可能尚未就绪，稍候重试一次
+        if (!res) {
+            await sleep(500);
+            res = await sendToContentScript(tabId, { action: 'fetchJd' }).catch((e) => ({
+                ok: false,
+                error: e?.message || String(e),
+            }));
+        }
+        return res || { ok: false, error: '岗位页无响应' };
+    } catch (e) {
+        return {
+            ok: false,
+            code: 'FETCH_BY_URL_FAILED',
+            error: e?.message || String(e),
+            suggestion: '该岗位将跳过 JD 抓取，使用岗位基本信息分析。',
+        };
+    } finally {
+        if (tabId !== null) {
+            chrome.tabs.remove(tabId).catch(() => {});
+        }
+    }
+}
+
+/**
+ * 轮询等待标签页加载完成（避免 onUpdated 监听器的"已错过 complete"竞态）。
+ */
+async function waitForTabComplete(tabId, timeoutMs = 15_000) {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+        const t = await chrome.tabs.get(tabId).catch(() => null);
+        if (!t) throw new Error('标签页被关闭');
+        if (t.status === 'complete') return;
+        await sleep(200);
+    }
+    throw new Error('页面加载超时，已跳过该岗位');
+}
+
+// ============================================================
 //  模块 D：跨域 API 代理
 // ============================================================
 
@@ -217,6 +350,7 @@ async function handleTestApi(payload) {
     const { apiType, apiUrl, apiKey, modelName } = payload || {};
     if (!apiUrl) throw new Error('请先填写 API Base URL');
     if (!apiKey) throw new Error('请先填写 API Key');
+    await assertHostPermission(apiUrl);
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 15_000);
@@ -284,6 +418,7 @@ async function handleCallAi(payload) {
     if (!apiUrl) throw new Error('请先填写 API Base URL');
     if (!apiKey) throw new Error('请先填写 API Key');
     if (!prompt) throw new Error('prompt 不能为空');
+    await assertHostPermission(apiUrl);
 
     // ── URL 清洗 ──────────────────────────────────────
     // 粘贴 URL 时容易把反引号、空格、换行一起带进来，统一去掉
@@ -356,24 +491,153 @@ async function handleCallAi(payload) {
     return result;
 }
 
+// ============================================================
+//  模块 D：小红书 MCP 研究（V1.3 P2-MCP）
+// ============================================================
+
+/**
+ * 处理小红书 MCP 请求。
+ * sidepanel → background → 本地 MCP Server（localhost:18060/mcp）
+ * 客户端按 endpoint 缓存复用（此前每次调用都重新 initialize，多 2 次 RPC）。
+ */
+let _xhsClientCache = { endpoint: null, client: null };
+
+async function handleXhsResearch(payload) {
+    const { method, params = {} } = payload || {};
+    if (!method) throw new Error('缺少 MCP method');
+
+    const config = await getXhsMcpConfig();
+    await assertHostPermission(config.endpoint);
+
+    let client = _xhsClientCache.client;
+    if (!client || _xhsClientCache.endpoint !== config.endpoint) {
+        client = new XhsMcpClient({
+            endpoint: config.endpoint,
+            timeout: 60_000,
+            toolNames: config.toolNames,
+        });
+        _xhsClientCache = { endpoint: config.endpoint, client };
+    }
+
+    // 未初始化时自动 initialize 并拉取工具列表
+    if (!client._tools) {
+        await client.initialize();
+    }
+
+    switch (method) {
+        case 'checkAuth':
+            return client.checkAuth();
+        case 'searchFeeds': {
+            const { keyword, count } = params;
+            return client.searchFeeds(keyword, count);
+        }
+        case 'getFeedDetail': {
+            const { noteId, xsecToken } = params;
+            return client.getFeedDetail(noteId, xsecToken);
+        }
+        default:
+            throw new Error(`不支持的 MCP method: ${method}`);
+    }
+}
+
+async function getXhsMcpConfig() {
+    const defaults = {
+        enabled: true,
+        endpoint: 'http://localhost:18060/mcp',
+        transport: 'http',
+        searchCount: 10,
+        detailCount: 5,
+        toolNames: {
+            auth: 'check_login_status',
+            search: 'search_feeds',
+            detail: 'get_feed_detail',
+        },
+    };
+    try {
+        const data = await chrome.storage.sync.get('xhsMcpConfig');
+        return { ...defaults, ...(data.xhsMcpConfig || {}) };
+    } catch (e) {
+        return defaults;
+    }
+}
+
+// ============================================================
+//  模块：可选宿主权限（V1.3.1 权限收敛）
+//  manifest 不再申请 <all_urls>；用户自配的 API / 本地 MCP 端点
+//  通过 optional_host_permissions 在设置页保存时动态授权。
+// ============================================================
+
+/** 从 URL 提取需要授权的 origin pattern，如 https://api.deepseek.com/* */
+function originPatternOf(url) {
+    try {
+        const u = new URL(url);
+        if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+        return `${u.protocol}//${u.host}/*`;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * 校验目标地址的宿主权限，未授权时抛出带 code 的结构化错误。
+ * 调用方：handleCallAi / handleTestApi / handleXhsResearch
+ */
+async function assertHostPermission(apiUrl) {
+    const pattern = originPatternOf(apiUrl);
+    if (!pattern) return; // URL 异常时放行，交给后续请求逻辑报错
+    try {
+        const granted = await chrome.permissions.contains({ origins: [pattern] });
+        if (granted) return;
+        const err = new Error(
+            `尚未授权访问 ${new URL(apiUrl).host}。请到「设置」页重新点击"保存 API 配置"，并在弹窗中允许访问。`
+        );
+        err.code = 'PERMISSION_REQUIRED';
+        throw err;
+    } catch (e) {
+        if (e?.code === 'PERMISSION_REQUIRED') throw e;
+        // chrome.permissions 不可用等环境异常：放行，避免误伤
+    }
+}
+
+/** 查询某 URL 是否已授权（供设置页/侧边栏展示状态） */
+async function checkHostPermission(url) {
+    const pattern = originPatternOf(url);
+    if (!pattern) return false;
+    return chrome.permissions.contains({ origins: [pattern] });
+}
+
 /**
  * 根据 URL 域名 / 路径特征，识别 API 提供商。
- * 返回 'openai' | 'anthropic' | 'gemini' | null（无法识别时）
+ * 返回 'openai' | 'anthropic' | null（无法识别时）
+ *
+ * 注意（V1.3.1 修复）：
+ *  - 只看 hostname，不看 path/query —— 此前 URL 路径里带 "claude-3-5" 之类模型名
+ *    会被误判成 Anthropic 协议
+ *  - 移除 'gemini' 判定：doRequest 只支持 openai/anthropic 两种请求体，
+ *    把 openai 格式发往 Gemini 端点只会失败；协议族仍由用户选择的 apiType 决定
  */
 function detectProviderFromUrl(url) {
-    const u = String(url || '').toLowerCase();
+    let hostname = '';
+    try {
+        hostname = new URL(String(url || '')).hostname.toLowerCase();
+    } catch {
+        return null;
+    }
 
     // ── 域名特征 ──
-    if (u.includes('anthropic.qnaigc.com') || u.includes('claude')) return 'anthropic';
-    if (u.includes('generativelanguage.') || u.includes('gemini')) return 'gemini';
-    if (u.includes('openai.qnaigc.com')) return 'openai';
-    if (u.includes('api.deepseek.com') || u.includes('api.moonshot.cn') || u.includes('dashscope.'))
+    if (hostname.includes('anthropic') || hostname.includes('claude')) return 'anthropic';
+    if (hostname.includes('openai.qnaigc.com')) return 'openai';
+    if (
+        hostname.includes('api.deepseek.com') ||
+        hostname.includes('api.moonshot.cn') ||
+        hostname.includes('dashscope.')
+    )
         return 'openai';
 
-    // ── 路径特征 ──
-    if (/\/v1\/messages(\?|$|\/)/.test(u)) return 'anthropic';
-    if (/\/v1\/chat\/completions(\?|$|\/)/.test(u)) return 'openai';
-    if (/\/v1beta\/models/.test(u) || /generateContent/.test(u)) return 'gemini';
+    // ── 路径特征（仅精确端点形态）──
+    const path = String(url || '').toLowerCase();
+    if (/\/v1\/messages(\?|$|\/)/.test(path)) return 'anthropic';
+    if (/\/v1\/chat\/completions(\?|$|\/)/.test(path)) return 'openai';
 
     return null;
 }

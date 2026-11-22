@@ -166,7 +166,7 @@ AI 的自主权不按"改几个文件"划分，而按**能否撤回**划分：
 6. **持续学习**：每次纠正后更新 `.ai/memories/`
 7. **Spec 验证**：复杂任务生成 Spec 后用 `skills/spec-verifier` 验证
 8. **业务分析**：用 `skills/code-business-analyzer` 深度分析、`skills/code-concept-tracer` 定位
-9. **UI 调整**：必须加载 `skills/boss-extension-ui`（项目硬约束）
+9. **UI 调整**：加载 `skills/ui-ux-pro-max`（UI/UX 设计智能）+ 按需叠加 `skills/design-system-tokens`、`skills/accessibility-wcag`、`skills/ux-laws-states`
 10. **工作流复盘**：用 `skills/workflow-retrospective` 生成改进报告
 
 ---
@@ -199,7 +199,10 @@ AI 的自主权不按"改几个文件"划分，而按**能否撤回**划分：
 | 技能 | 用途 | 加载触发 |
 |------|------|---------|
 | `task-spawner` | 任务创建与管理 | 复杂/跨会话任务 |
-| `boss-extension-ui` | Chrome 扩展 UI 硬约束 | UI/UX 调整 |
+| `ui-ux-pro-max` | UI/UX 设计智能（主） | UI/UX 调整 |
+| `design-system-tokens` | 设计令牌约束 | UI 重构/新组件 |
+| `accessibility-wcag` | WCAG 2.2 AA 无障碍 | UI 审查 |
+| `ux-laws-states` | UX 定律 + 7 状态设计 | 新 UI 流程 |
 | `spec-verifier` | Spec 验证 | Spec 生成后 |
 | `code-business-analyzer` | 深度业务分析 | "全链路分析" |
 | `code-concept-tracer` | 业务概念定位 | "XX 在哪" |

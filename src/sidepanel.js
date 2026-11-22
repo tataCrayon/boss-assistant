@@ -15,7 +15,40 @@
 import { promptStore } from './core/prompt-store.js';
 import { initPromptUI, setContextVars } from './ui/prompt-ui.js';
 import { notify, banner as showBanner } from './ui/notify.js';
+import './ui/state-ui.js'; // 副作用 import：模块内挂载 window.stateUI（9 状态机）
 import { logger } from './infra/logger.js';
+import {
+    getXhsMcpConfig,
+    getDefaultKeywords,
+    checkXhsAuth,
+    searchXhsFeeds,
+    getXhsFeedDetail,
+    deduplicateNotes,
+    buildSearchKeyword,
+    buildCompanyResearchPrompt,
+} from './core/company-research.js';
+import { MCP_ERROR_CODES } from './core/xhs-mcp-client.js';
+import { buildBatchAnalysisPrompt, parseBatchAiResult } from './core/batch-analysis.js';
+import {
+    normalizeChatMessages,
+    buildChatReplyPrompt,
+    parseChatReplies,
+    buildInterviewPrepPrompt,
+    parseInterviewPrep,
+} from './core/chat-assistant.js';
+import {
+    aggregateSkillDemand,
+    aggregateWeaknesses,
+    aggregateSalaryOverall,
+    aggregateMatchScoreDist,
+    aggregateStatusFunnel,
+    aggregateWeeklyRhythm,
+    aggregateMatchTrend,
+    countThisWeek,
+    aggregateByCity,
+    filterByCity,
+    getCityList,
+} from './core/analytics.js';
 
 // ============================================================
 //  V3.5 调试用：dump DOM 函数（注入到 active tab MAIN world）
@@ -273,34 +306,28 @@ const dom = {
     loadingText: $('loading-text'),
     resultArea: $('result-area'),
     mdRender: $('md-render'),
-    btnCopyText: $('btn-copy-text'),
     btnCopyCard: $('btn-copy-card'),
     emptyState: $('empty-state'),
     quickList: $('quick-list'),
     noteCount: $('note-count'),
+    noteCapacityFill: $('note-capacity-fill'),
     noteEmpty: $('note-empty'),
+    noteCategoryChips: $('note-category-chips'),
     btnAddNote: $('btn-add-note'),
     btnAddNoteEmpty: $('btn-add-note-empty'),
+    btnExportNotes: $('btn-export-notes'),
+    btnClearNotes: $('btn-clear-notes'),
     btnOpenSettings: $('btn-open-settings'),
     toast: $('toast'),
     // 配置提示
     setupBanner: $('setup-banner'),
     setupText: $('setup-text'),
     btnQuickSetup: $('btn-quick-setup'),
-    // 聊天记录
-    historyList: $('history-list'),
-    historyFilter: $('history-filter'),
-    recordsSearch: $('records-search'), // V1.3 P0-3: 搜索框
+    // 聊天记录（V1.3 P0-3 重构：移除列表/搜索/筛选，仪表盘模式）
     btnClearHistory: $('btn-clear-history'),
     statTotal: $('stat-total'),
-    statAnalyzed: $('stat-analyzed'), // V1.3 P0-3
-    statChatting: $('stat-chatting'),
     statOffered: $('stat-offered'),
-    statInterviewed: $('stat-interviewed'),
-    statAvgMatch: $('stat-avg-match'), // V1.3 P0-3
-    trendChart: $('trend-chart'),
-    trendLabels: $('trend-labels'),
-    trendTotal: $('trend-total'),
+    statAvgMatch: $('stat-avg-match'),
     statusDistribution: $('status-distribution'),
     // 卡片模板
     cardTemplate: $('card-template'),
@@ -324,8 +351,7 @@ const dom = {
     diagnosisScoreIssues: $('diagnosis-score-issues'),
     btnCopyRecommend: $('btn-copy-recommend'),
     btnDownloadCard: $('btn-download-card'),
-    btnAnalyzeAgain: $('btn-analyze-again'),
-    btnRegenerate: $('btn-regenerate'),
+    btnRegenerateRecommend: $('btn-regenerate-recommend'),
     btnRatePrompt: $('btn-rate-prompt'),
     // V3.4 调试按钮
     btnDumpDom: $('btn-dump-dom'),
@@ -339,6 +365,35 @@ const dom = {
     jdFormatted: $('jd-formatted'),
     jdHighlights: $('jd-highlights'),
     jdSections: $('jd-sections'),
+    // V1.3 P2-MCP: 公司研究
+    researchSetupBanner: $('research-setup-banner'),
+    researchCompany: $('research-company'),
+    researchKeywordChips: $('research-keyword-chips'),
+    btnResearchStart: $('btn-research-start'),
+    btnResearchSetup: $('btn-research-setup'),
+    btnResearchUseCurrent: $('btn-research-use-current'),
+    btnResearchCopy: $('btn-research-copy'),
+    btnResearchRegenerate: $('btn-research-regenerate'),
+    researchLoading: $('research-loading'),
+    researchLoadingText: $('research-loading-text'),
+    researchLoadingSource: $('research-loading-source'),
+    researchResult: $('research-result'),
+    researchResultBody: $('research-result-body'),
+    researchSources: $('research-sources'),
+    researchEmpty: $('research-empty'),
+    // V2.0 沟通助手
+    chatGuide: $('chat-guide'),
+    chatWorkspace: $('chat-workspace'),
+    chatJobTitle: $('chat-job-title'),
+    chatJobMeta: $('chat-job-meta'),
+    btnChatRead: $('btn-chat-read'),
+    chatMessages: $('chat-messages'),
+    chatMessageList: $('chat-message-list'),
+    btnChatGenerate: $('btn-chat-generate'),
+    chatReplies: $('chat-replies'),
+    // V2.0 面试准备卡
+    btnInterviewPrep: $('btn-interview-prep'),
+    interviewPrepResult: $('interview-prep-result'),
 };
 
 // ============================================================
@@ -457,6 +512,13 @@ const TABS = [
         onEnter: () => renderStickyNotes(),
     },
     {
+        id: 'chat',
+        btnId: 'tab-chat',
+        panelId: 'panel-chat',
+        label: '沟通',
+        onEnter: () => renderChatAssistant(),
+    },
+    {
         id: 'diagnosis',
         btnId: 'tab-diagnosis',
         panelId: 'panel-diagnosis',
@@ -468,9 +530,7 @@ const TABS = [
         btnId: 'tab-research',
         panelId: 'panel-research',
         label: '公司研究',
-        onEnter: () => {
-            /* T1.8 占位，P2-MCP 阶段填充 */
-        },
+        onEnter: () => renderCompanyResearch(),
     },
     {
         id: 'records',
@@ -1102,6 +1162,21 @@ async function checkSetupStatus() {
         setupMessage = '✅ API Key 已配置<br>② 再上传或填写一份简历，即可开始分析岗位';
     }
 
+    // V1.3.1：配置从未就绪 → 就绪 的瞬间，给用户一个明确的"可以开始了"信号
+    //  （此前用户在设置页配完回来，侧边栏毫无反馈，不知道下一步该干嘛）
+    //  注意：仅在"检测到过未就绪状态"之后才提示，避免每次打开面板都弹
+    const isReady = !needsSetup;
+    if (isReady && _wasSetupIncomplete === true) {
+        showToast(
+            '🎉 配置完成！打开 Boss直聘岗位页，点「抓取 JD 并分析匹配度」即可开始',
+            'success',
+            {
+                duration: 5000,
+            }
+        );
+    }
+    _wasSetupIncomplete = needsSetup;
+
     if (needsSetup) {
         dom.setupBanner.classList.remove('hidden');
         dom.setupText.innerHTML = setupMessage;
@@ -1109,6 +1184,9 @@ async function checkSetupStatus() {
         dom.setupBanner.classList.add('hidden');
     }
 }
+
+// 首次引导状态：上次 checkSetupStatus 时配置是否未就绪（null = 尚未检测过）
+let _wasSetupIncomplete = null;
 
 /**
  * 判断一个 URL 是否属于 Boss直聘。
@@ -1496,9 +1574,10 @@ function parseApiError(status, errorBody) {
  * 调用 AI API —— 走 background service worker 绕 CORS
  * @param {object} config - {apiType, apiUrl, apiKey, modelName}
  * @param {string} prompt - 用户提示词
+ * @param {object} opts - 可选配置 { systemPrompt }
  * @returns {Promise<string>}  AI 返回的文本
  */
-async function callAiApi(config, prompt) {
+async function callAiApi(config, prompt, opts = {}) {
     const resp = await chrome.runtime.sendMessage({
         action: 'callAi',
         payload: {
@@ -1507,6 +1586,7 @@ async function callAiApi(config, prompt) {
             apiKey: config.apiKey,
             modelName: config.modelName,
             prompt,
+            systemPrompt: opts.systemPrompt,
         },
     });
 
@@ -1514,9 +1594,60 @@ async function callAiApi(config, prompt) {
         throw new Error(chrome.runtime.lastError.message || '调用后台失败');
     }
     if (!resp || !resp.ok) {
-        throw new Error(resp?.error || 'AI 请求失败');
+        const err = new Error(resp?.error || 'AI 请求失败');
+        if (resp?.code) err.code = resp.code; // 如 PERMISSION_REQUIRED，供上层做针对性引导
+        throw err;
     }
     return resp.content;
+}
+
+// ============================================================
+//  AI 结果 24h 缓存（V1.3.1）
+//  同一岗位（jobId / JD 哈希）+ 同一简历 + 同一模型，24h 内不重复花钱花时间。
+//  「重新生成」按钮绕过缓存（用户主动要求重抽）。
+// ============================================================
+
+const AI_CACHE_TTL = 24 * 60 * 60 * 1000;
+
+/** 简单字符串哈希（djb2），用于生成缓存 key，不涉安全 */
+function strHash(s) {
+    let h = 5381;
+    const str = String(s || '');
+    for (let i = 0; i < str.length; i++) {
+        h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
+    }
+    return h.toString(36);
+}
+
+function buildAiCacheKey(config, jdMeta) {
+    const jobPart = jdMeta.url ? `u:${jdMeta.url}` : `t:${strHash(jdMeta.text)}`;
+    const resumePart = strHash((config.resume || '').slice(0, 4000));
+    const modelPart = `${config.apiType}:${strHash(config.apiUrl)}:${config.modelName}`;
+    return `aiCache:${jobPart}:${resumePart}:${modelPart}`;
+}
+
+async function readAiCache(key) {
+    try {
+        const data = await chrome.storage.local.get(key);
+        const entry = data?.[key];
+        if (!entry?.result || !entry?.ts) return null;
+        if (Date.now() - entry.ts > AI_CACHE_TTL) {
+            chrome.storage.local.remove(key).catch(() => {});
+            return null;
+        }
+        return entry;
+    } catch {
+        return null;
+    }
+}
+
+async function writeAiCache(key, result) {
+    try {
+        await chrome.storage.local.set({ [key]: { result, ts: Date.now() } });
+    } catch (e) {
+        // 缓存写失败（如配额不足）不影响主流程
+        console.warn('[aiCache] 写入失败', e);
+    }
 }
 
 // ============================================================
@@ -2380,9 +2511,21 @@ async function handleAnalyze() {
         // ── Step 3+4+5: AI 分析 + 渲染 + 持久化 ─────────
         await runAiAnalysisWithJd({ config, task, jdResult, source: 'handleAnalyze' });
 
+        // 保险：确保自荐语区块 loading 状态不残留
+        if (dom.recommendBlock) {
+            dom.recommendBlock
+                .querySelectorAll('[data-state-content]')
+                .forEach((el) => el.remove());
+            dom.recommendBlock.classList.remove('state-loading');
+        }
+
         // ── 收尾 ───────────────────────────────────────────
         task.finish('✅ 分析完成');
-        showToast('✅ 分析完成！已自动保存到沟通记录');
+        showToast(
+            state.aiFromCache
+                ? '✅ 已复用 24h 内的缓存分析（同岗位+同简历）。想重新分析请点「重新生成」'
+                : '✅ 分析完成！已自动保存到沟通记录'
+        );
         setButtonState(dom.btnAnalyze, 'success', '✓ 分析完成');
         setTimeout(() => setButtonState(dom.btnAnalyze, 'idle', '抓取 JD 并分析匹配度'), 2000);
     } catch (error) {
@@ -2408,8 +2551,15 @@ async function handleAnalyze() {
         let actionLabel = '重试';
         let onAction = handleAnalyze;
 
+        // V1.3.1 权限收敛后的引导：API 域名未授权 → 去设置重新保存以触发授权弹窗
+        if (error?.code === 'PERMISSION_REQUIRED' || /尚未授权/.test(msg)) {
+            bannerText =
+                'V1.3.1 起，插件只在保存配置时向你申请 API 域名的访问权限。请打开「设置」页，重新点一次「保存 API」并在弹窗中允许。';
+            actionLabel = '打开设置';
+            onAction = openOptions;
+        }
         // 七牛云代理（qnaigc.com）特殊提示：URL 拼写错位
-        if (config.apiUrl && /qnaigc\.com/i.test(config.apiUrl)) {
+        else if (config.apiUrl && /qnaigc\.com/i.test(config.apiUrl)) {
             bannerText = `检测到你正在使用七牛云代理（${config.apiUrl}）。\n\n该代理的 chat 端点是 ${config.apiUrl.replace(/\/v\d+\/.+$/, '')}/v1/messages（Anthropic 协议）。\n\n修复方法（任选其一）：\n1) 在「设置」里把 API URL 改为：${config.apiUrl.replace(/\/v\d+\/.+$/, '')}/v1/messages\n2) 把「API 类型」切到 Anthropic\n3) 保留默认 URL，让插件自动识别（V3.1+ 已支持）`;
         }
         // 抓取失败
@@ -2483,8 +2633,24 @@ async function runAiAnalysisWithJd({ config, task, jdResult, source }) {
     dom.loadingText.textContent = 'AI 正在分析匹配度（5-30s）...';
 
     const prompt = await buildPrompt(config.resume, jdMeta.text, jdMeta.title);
-    const aiResult = await callAiApi(config, prompt);
+
+    // V1.3.1: 24h 缓存 —— 同岗位+同简历+同模型直接复用上次结果（省时省钱）；
+    //  "重新生成"（source === 'regenerate'）绕过缓存
+    let aiResult = null;
+    let fromCache = false;
+    if (source !== 'regenerate') {
+        const cached = await readAiCache(buildAiCacheKey(config, jdMeta));
+        if (cached) {
+            aiResult = cached.result;
+            fromCache = true;
+        }
+    }
+    if (!aiResult) {
+        aiResult = await callAiApi(config, prompt);
+        writeAiCache(buildAiCacheKey(config, jdMeta), aiResult);
+    }
     state.aiResult = aiResult;
+    state.aiFromCache = fromCache;
 
     // ── Step 4: 解析 + 渲染 ──────────────────────────
     task.update('正在生成匹配度卡片...');
@@ -2542,7 +2708,7 @@ async function runAiAnalysisWithJd({ config, task, jdResult, source }) {
         : recommendLen < 30 || !hasEnoughGaps
           ? 'partial'
           : 'success';
-    const analyzeBtn = source === 'regenerate' ? dom.btnRegenerate : dom.btnAnalyze;
+    const analyzeBtn = source === 'regenerate' ? dom.btnRegenerateRecommend : dom.btnAnalyze;
     if (analyzeBtn) {
         if (state7 === 'success') {
             setButtonState(
@@ -2629,11 +2795,13 @@ async function runAiAnalysisWithJd({ config, task, jdResult, source }) {
             jobId: state.currentJobInfo.jobId,
             jobTitle: state.currentJobInfo.jobTitle || jdMeta.title,
             salary: state.currentJobInfo.salary || jdMeta.salary,
+            city: state.currentJobInfo.city || '',
             companyName: state.currentJobInfo.companyName || '',
             companyId: state.currentJobInfo.companyId || '',
             url: state.currentJobInfo.url || jdMeta.url,
             matchScore: matchScore,
             status: 'analyzed', // V1.3 P0-3: 有完整分析结果
+            jdText: state.jdText || '', // V1.3 P0-3: 保存 JD 原文，供 AI 提取使用
             analysis: buildAnalysisPayload(), // V1.3 P0-3: 完整分析结果
         });
         EventBus.emit('record:saved', { recordId: state.currentJobInfo.id, matchScore });
@@ -2672,8 +2840,10 @@ async function handleRegenerate() {
     }
 
     // 按钮态切换：避免误连点
-    setButtonState(dom.btnRegenerate, 'loading', '重新生成中...');
-    dom.btnRegenerate.disabled = true;
+    if (dom.btnRegenerateRecommend) {
+        setButtonState(dom.btnRegenerateRecommend, 'loading', '重新生成中...');
+        dom.btnRegenerateRecommend.disabled = true;
+    }
     // V1.3 P0-2: 7 状态机 - 自荐语主触点 loading
     if (dom.recommendBlock) {
         dom.resultArea?.classList.remove('hidden');
@@ -2730,8 +2900,10 @@ async function handleRegenerate() {
         });
     } finally {
         dom.loading.classList.add('hidden');
-        setButtonState(dom.btnRegenerate, 'idle', '🔄 重新生成');
-        dom.btnRegenerate.disabled = false;
+        if (dom.btnRegenerateRecommend) {
+            setButtonState(dom.btnRegenerateRecommend, 'idle', '🔄 重新生成');
+            dom.btnRegenerateRecommend.disabled = false;
+        }
     }
 }
 
@@ -2741,17 +2913,6 @@ async function handleRegenerate() {
 
 // 分析按钮
 dom.btnAnalyze.addEventListener('click', handleAnalyze);
-
-// 复制文字
-dom.btnCopyText.addEventListener('click', async () => {
-    if (!state.aiResult) return;
-    try {
-        await navigator.clipboard.writeText(state.aiResult);
-        showToast('文字已复制到剪贴板');
-    } catch (err) {
-        showToast('复制失败，请重试', 'error');
-    }
-});
 
 // 复制卡片图
 dom.btnCopyCard.addEventListener('click', async () => {
@@ -2819,27 +2980,10 @@ document.querySelectorAll('.card-style-pill').forEach((btn) => {
     });
 });
 
-// 重新分析（重新抓取 JD + 重新调用 AI）
-dom.btnAnalyzeAgain?.addEventListener('click', () => {
-    if (!state.jdText) {
-        showToast('请先抓取 JD', 'warning');
-        return;
-    }
-    handleAnalyze();
-});
-
-// 重新生成（只重新调用 AI，复用已抓取的 JD）
-dom.btnRegenerate?.addEventListener('click', () => {
+// V1.3 修复：自荐语工具栏的"重新生成"按钮也需要绑定
+dom.btnRegenerateRecommend?.addEventListener('click', () => {
     handleRegenerate();
 });
-
-// V1.3 修复：自荐语工具栏的"重新生成"按钮也需要绑定
-const btnRegenerateRecommend = document.getElementById('btn-regenerate-recommend');
-if (btnRegenerateRecommend) {
-    btnRegenerateRecommend.addEventListener('click', () => {
-        handleRegenerate();
-    });
-}
 
 // 复制自荐语
 dom.btnCopyRecommend?.addEventListener('click', async () => {
@@ -3030,8 +3174,9 @@ async function formatJdWithAi(rawJd) {
         throw new Error('请先在「提示词中心」配置 jd-format 模板');
     }
     // 截断 rawJd 防止 prompt 过大（一般 JD 不会超 4000 字）
+    // V1.3.1：函数替换器，避免 JD 内容里的 $&/$'/$$ 等序列被解释为替换模式
     const safeRaw = (rawJd || '').slice(0, 6000);
-    const prompt = tpl.template.replace(/\{rawJd\}/g, safeRaw);
+    const prompt = tpl.template.replace(/\{rawJd\}/g, () => safeRaw);
     const response = await callAiApi(config, prompt);
 
     // 解析 JSON（容错：可能 AI 包了 ```json ``` 或带 <think>）
@@ -3243,11 +3388,38 @@ dom.btnCloseFormattedJd?.addEventListener('click', () => {
 });
 
 // ============================================================
-//  便利贴模块（Q&A便签）
+//  便利贴模块（Q&A便签）V1.3 P0-5 重构
 // ============================================================
 
 const MAX_NOTES = 20;
 const STORAGE_KEY_NOTES = 'stickyNotes';
+
+const NOTE_CATEGORIES = {
+    'self-intro': {
+        label: '自我介绍',
+        colorClass: 'note-tag-self-intro',
+        barGradient: 'var(--gradient-primary)',
+    },
+    project: {
+        label: '项目经验',
+        colorClass: 'note-tag-project',
+        barGradient: 'var(--gradient-blue-soft)',
+    },
+    'leave-reason': {
+        label: '离职原因',
+        colorClass: 'note-tag-leave-reason',
+        barGradient: 'var(--gradient-yellow-pill)',
+    },
+    career: {
+        label: '职业规划',
+        colorClass: 'note-tag-career',
+        barGradient: 'var(--gradient-emerald-soft)',
+    },
+    other: { label: '其他', colorClass: 'note-tag-other', barGradient: 'var(--color-bg-elevated)' },
+};
+const NOTE_CATEGORY_KEYS = Object.keys(NOTE_CATEGORIES);
+let currentNoteCategory = 'all';
+let activeCategoryPopup = null;
 
 /**
  * 读取便利贴
@@ -3296,55 +3468,187 @@ async function saveNoteField(id, field, value) {
 }
 
 /**
+ * 保存便利贴分类
+ */
+async function saveNoteCategory(id, category) {
+    const notes = await getStickyNotes();
+    const note = notes.find((n) => n.id === id);
+    if (!note) return;
+    note.category = category;
+    note.updatedAt = Date.now();
+    await saveStickyNotes(notes);
+    await renderStickyNotes();
+}
+
+/**
+ * 关闭分类选择 popup
+ */
+function closeCategoryPopup() {
+    if (activeCategoryPopup) {
+        activeCategoryPopup.remove();
+        activeCategoryPopup = null;
+    }
+    document.removeEventListener('click', onPopupOutsideClick);
+}
+
+function onPopupOutsideClick(e) {
+    if (activeCategoryPopup && !activeCategoryPopup.contains(e.target)) {
+        closeCategoryPopup();
+    }
+}
+
+/**
+ * 显示分类选择 popup
+ */
+function showCategoryPopup(noteId, currentCategory, anchorEl) {
+    closeCategoryPopup();
+    const popup = document.createElement('div');
+    popup.className = 'note-category-popup';
+    popup.innerHTML = NOTE_CATEGORY_KEYS.map((key) => {
+        const cfg = NOTE_CATEGORIES[key];
+        const active = key === currentCategory ? 'active' : '';
+        return `<div class="note-category-popup-item ${active}" data-category="${key}">${cfg.label}</div>`;
+    }).join('');
+
+    const rect = anchorEl.getBoundingClientRect();
+    const panelRect = dom.quickList.getBoundingClientRect();
+    popup.style.top = `${rect.bottom - panelRect.top + 4}px`;
+    popup.style.left = `${rect.left - panelRect.left}px`;
+
+    dom.quickList.appendChild(popup);
+    activeCategoryPopup = popup;
+
+    popup.querySelectorAll('.note-category-popup-item').forEach((item) => {
+        item.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const cat = item.dataset.category;
+            await saveNoteCategory(noteId, cat);
+            closeCategoryPopup();
+        });
+    });
+
+    setTimeout(() => document.addEventListener('click', onPopupOutsideClick), 0);
+}
+
+/**
+ * 渲染分类筛选 chips
+ */
+function renderCategoryChips(counts) {
+    if (!dom.noteCategoryChips) return;
+    dom.noteCategoryChips.querySelectorAll('.category-chip').forEach((chip) => {
+        const cat = chip.dataset.category;
+        const count = counts[cat] || 0;
+        const countEl = chip.querySelector('.category-chip-count');
+        if (countEl) countEl.textContent = count;
+        chip.classList.toggle('active', cat === currentNoteCategory);
+    });
+}
+
+/**
+ * 更新容量提示
+ */
+function updateCapacityHint(count) {
+    if (dom.noteCount) dom.noteCount.textContent = count;
+    if (dom.noteCapacityFill)
+        dom.noteCapacityFill.style.width = `${Math.min((count / MAX_NOTES) * 100, 100)}%`;
+    if (dom.btnAddNote) {
+        const reachedMax = count >= MAX_NOTES;
+        dom.btnAddNote.disabled = reachedMax;
+        dom.btnAddNote.style.opacity = reachedMax ? '0.5' : '1';
+        dom.btnAddNote.style.cursor = reachedMax ? 'not-allowed' : 'pointer';
+    }
+}
+
+/**
  * 渲染便利贴列表
  */
 async function renderStickyNotes() {
     const notes = await getStickyNotes();
     const list = dom.quickList;
-    const countEl = dom.noteCount;
 
-    if (countEl) countEl.textContent = notes.length;
+    // 兼容旧数据：没有 category 的默认为 other
+    notes.forEach((n) => {
+        if (!n.category || !NOTE_CATEGORIES[n.category]) n.category = 'other';
+    });
 
-    // 顶部新增按钮在达到上限时禁用
-    if (dom.btnAddNote) {
-        const reachedMax = notes.length >= MAX_NOTES;
-        dom.btnAddNote.disabled = reachedMax;
-        dom.btnAddNote.style.opacity = reachedMax ? '0.5' : '1';
-        dom.btnAddNote.style.cursor = reachedMax ? 'not-allowed' : 'pointer';
-    }
+    // 按更新时间倒序
+    notes.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+    // 统计各分类数量
+    const counts = { all: notes.length };
+    NOTE_CATEGORY_KEYS.forEach((key) => {
+        counts[key] = notes.filter((n) => n.category === key).length;
+    });
+    renderCategoryChips(counts);
+    updateCapacityHint(notes.length);
 
     // 清理现有便利贴卡片（保留空状态节点）
     list.querySelectorAll('.sticky-note').forEach((el) => el.remove());
+    closeCategoryPopup();
 
-    if (notes.length === 0) {
+    // 根据当前筛选条件过滤
+    const filteredNotes =
+        currentNoteCategory === 'all'
+            ? notes
+            : notes.filter((n) => n.category === currentNoteCategory);
+
+    if (filteredNotes.length === 0) {
         if (dom.noteEmpty) dom.noteEmpty.style.display = '';
-        // V1.3 P0-2: 7 状态机 - 便利贴 empty
-        window.stateUI?.setState(list, 'empty', {
-            text: '还没有便利贴',
-            suggestions: ['点「新增」创建 Q&A', '填好 Q + A 面试时直接念'],
-        });
+        const emptyText = notes.length === 0 ? '还没有便利贴' : '该分类下还没有便利贴';
+        const suggestions =
+            notes.length === 0
+                ? ['点「新增」创建 Q&A', '填好 Q + A 面试时直接念']
+                : ['切换到「全部」查看所有便利贴', '为该分类新增一条便利贴'];
+        window.stateUI?.setState(list, 'empty', { text: emptyText, suggestions });
         return;
     }
     if (dom.noteEmpty) dom.noteEmpty.style.display = 'none';
-    // V1.3 P0-2: 7 状态机 - 便利贴 success
     window.stateUI?.setState(list, 'success');
 
-    notes.forEach((note) => {
+    filteredNotes.forEach((note, index) => {
+        const cfg = NOTE_CATEGORIES[note.category] || NOTE_CATEGORIES.other;
+        const isAnswerEmpty = !(note.answer || '').trim();
         const card = document.createElement('div');
         card.className = 'sticky-note';
         card.dataset.id = note.id;
         card.innerHTML = `
-            <textarea class="note-field note-q" data-field="q" rows="1" placeholder="Q：例 自我介绍 / 你的优势 / 为什么离开上家 / 未来 3 年规划">${escapeHtml(note.question || '')}</textarea>
-            <textarea class="note-field note-a" data-field="a" rows="2" placeholder="A：用 2-3 句话写精炼回答，面试时直接念">${escapeHtml(note.answer || '')}</textarea>
-            <div class="note-actions">
-                <button class="note-action-btn btn-copy-note" title="复制答案">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                    复制
-                </button>
-                <button class="note-action-btn danger btn-delete-note" title="删除">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
-                    删除
-                </button>
+            <div class="note-color-bar" style="background: ${cfg.barGradient}"></div>
+            <div class="note-card-inner">
+                <div class="note-header">
+                    <div class="note-header-left">
+                        <span class="note-number">#${String(index + 1).padStart(2, '0')}</span>
+                        <span class="note-category-select ${cfg.colorClass}" data-role="category-select" title="点击修改分类">
+                            ${cfg.label}
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                                <polyline points="6 9 12 15 18 9"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <div class="note-actions">
+                        <button class="note-action-btn btn-copy-note" title="复制答案" ${isAnswerEmpty ? 'disabled' : ''}>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="9" y="9" width="13" height="13" rx="2"/>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                            </svg>
+                        </button>
+                        <button class="note-action-btn danger btn-delete-note" title="删除">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="3 6 5 6 21 6"/>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <textarea class="note-field note-q" data-field="q" rows="1" placeholder="Q：例 自我介绍 / 你的优势 / 为什么离开上家 / 未来 3 年规划">${escapeHtml(note.question || '')}</textarea>
+                <textarea class="note-field note-a" data-field="a" rows="2" placeholder="A：用 2-3 句话写精炼回答，面试时直接念">${escapeHtml(note.answer || '')}</textarea>
+                <div class="note-footer">
+                    <span class="note-time">${note.updatedAt ? formatRelativeTime(note.updatedAt) : ''}</span>
+                    <div class="note-tags">
+                        <span class="note-tag ${isAnswerEmpty ? 'pending' : cfg.colorClass}" data-role="category">
+                            ${isAnswerEmpty ? '待完善' : cfg.label}
+                        </span>
+                    </div>
+                </div>
             </div>
         `;
         list.appendChild(card);
@@ -3382,6 +3686,22 @@ async function renderStickyNotes() {
             await renderStickyNotes();
             showToast('已删除');
         });
+
+        const tagEl = card.querySelector('[data-role="category"]');
+        if (tagEl && !isAnswerEmpty) {
+            tagEl.addEventListener('click', (e) => {
+                e.stopPropagation();
+                showCategoryPopup(note.id, note.category, tagEl);
+            });
+        }
+
+        const categorySelectEl = card.querySelector('[data-role="category-select"]');
+        if (categorySelectEl) {
+            categorySelectEl.addEventListener('click', (e) => {
+                e.stopPropagation();
+                showCategoryPopup(note.id, note.category, categorySelectEl);
+            });
+        }
     });
 }
 
@@ -3389,6 +3709,7 @@ async function renderStickyNotes() {
  * 新增便利贴
  */
 async function addStickyNote() {
+    closeCategoryPopup();
     const notes = await getStickyNotes();
     if (notes.length >= MAX_NOTES) {
         showToast(`最多支持 ${MAX_NOTES} 个便利贴`, 'warning');
@@ -3398,6 +3719,7 @@ async function addStickyNote() {
         id: `note_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         question: '',
         answer: '',
+        category: currentNoteCategory === 'all' ? 'other' : currentNoteCategory,
         createdAt: Date.now(),
         updatedAt: Date.now(),
     };
@@ -3413,12 +3735,61 @@ async function addStickyNote() {
     }, 50);
 }
 
+/**
+ * 导出便利贴为 JSON
+ */
+async function exportNotesAsJson() {
+    const notes = await getStickyNotes();
+    if (notes.length === 0) {
+        showToast('没有可导出的便利贴', 'warning');
+        return;
+    }
+    const blob = new Blob([JSON.stringify(notes, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `boss-assistant-notes-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('已导出 JSON');
+}
+
+/**
+ * 清空所有便利贴
+ */
+async function clearAllNotes() {
+    const notes = await getStickyNotes();
+    if (notes.length === 0) return;
+    if (!confirm(`确认清空全部 ${notes.length} 条便利贴？此操作不可恢复。`)) return;
+    await saveStickyNotes([]);
+    await renderStickyNotes();
+    showToast('已清空所有便利贴');
+}
+
+// 绑定分类筛选 chips
+if (dom.noteCategoryChips) {
+    dom.noteCategoryChips.querySelectorAll('.category-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+            currentNoteCategory = chip.dataset.category;
+            renderStickyNotes();
+        });
+    });
+}
+
 // 绑定新增按钮
 if (dom.btnAddNote) {
     dom.btnAddNote.addEventListener('click', addStickyNote);
 }
 if (dom.btnAddNoteEmpty) {
     dom.btnAddNoteEmpty.addEventListener('click', addStickyNote);
+}
+
+// 绑定导出/清空
+if (dom.btnExportNotes) {
+    dom.btnExportNotes.addEventListener('click', exportNotesAsJson);
+}
+if (dom.btnClearNotes) {
+    dom.btnClearNotes.addEventListener('click', clearAllNotes);
 }
 
 // 统一封装：打开设置页（防御性 try-catch，避免在某些上下文 API 不可用导致整段脚本中断）
@@ -3455,11 +3826,13 @@ const STATUS_LABELS = {
     interviewed: '已面试',
     offered: '已获Offer',
     rejected: '已结束',
+    'batch-analyzed': '批量已分析',
 };
 
 const STATUS_COLORS = {
     pending: 'gray',
     analyzed: 'purple', // V1.3 P0-3
+    'batch-analyzed': 'blue',
     chatting: 'blue',
     interviewed: 'yellow',
     offered: 'green',
@@ -3503,6 +3876,32 @@ async function saveChatHistory(history) {
         return true;
     } catch (e) {
         console.error('保存聊天记录失败:', e);
+        // V1.3.1：存储写入失败不再静默 —— 分析结果丢了用户必须知道
+        //  最常见原因是配额超限：先激进裁剪（优先丢最旧的 pending 记录，再丢最旧的分析记录 30%）重试一次
+        try {
+            const dropCount = Math.ceil(history.length * 0.3);
+            if (dropCount > 0) {
+                // history 已按 lastChatAt 降序排列：pending 在前、分析记录在后
+                const pending = history.filter((h) => h.status === 'pending');
+                const analyzed = history.filter((h) => h.status !== 'pending');
+                const pendingDrop = Math.min(pending.length, dropCount);
+                const analyzedDrop = dropCount - pendingDrop;
+                const kept = [
+                    ...analyzed.slice(0, analyzed.length - analyzedDrop),
+                    ...pending.slice(0, pending.length - pendingDrop),
+                ];
+                await chrome.storage.local.set({ chatHistory: kept });
+                showToast('⚠️ 本地存储空间不足，已自动清理最旧的记录后保存', 'warning', {
+                    duration: 4000,
+                });
+                return true;
+            }
+        } catch (e2) {
+            console.error('激进裁剪后仍保存失败:', e2);
+        }
+        showToast('⚠️ 分析记录保存失败（本地存储可能已满），建议到设置页导出后清理', 'error', {
+            duration: 5000,
+        });
         return false;
     }
 }
@@ -3605,141 +4004,118 @@ function formatTime(timestamp) {
  * 加载并渲染沟通统计 + 最近记录（V1.3 P0-3: 增强搜索/筛选/统计）
  */
 async function loadStatistics() {
-    const filter = dom.historyFilter ? dom.historyFilter.value : 'all';
     const history = await getAllChatHistory();
     const stats = await getChatStats();
 
-    // 更新顶部数字
+    // 更新核心 KPI（4 块 Bento）
     if (dom.statTotal) dom.statTotal.textContent = stats.total;
-    if (dom.statAnalyzed) dom.statAnalyzed.textContent = stats.analyzed; // V1.3 P0-3
-    if (dom.statChatting) dom.statChatting.textContent = stats.chatting;
-    if (dom.statInterviewed) dom.statInterviewed.textContent = stats.interviewed;
     if (dom.statOffered) dom.statOffered.textContent = stats.offered;
-    if (dom.statAvgMatch) dom.statAvgMatch.textContent = stats.avgMatchScore + '%'; // V1.3 P0-3
+    if (dom.statAvgMatch) dom.statAvgMatch.textContent = stats.avgMatchScore + '%';
 
-    // 渲染 7 天趋势图
-    renderTrendChart(history);
+    // 本周新增 + 较上周趋势
+    const weekNew = countThisWeek(history);
+    const weekNewEl = document.getElementById('stat-week-new');
+    if (weekNewEl) weekNewEl.textContent = weekNew;
+    const weekTrendEl = document.getElementById('stat-week-trend');
+    if (weekTrendEl) {
+        const lastWeekNew = countLastWeek(history);
+        if (lastWeekNew === 0 && weekNew === 0) {
+            weekTrendEl.textContent = '较上周 —';
+            weekTrendEl.style.color = 'var(--text-muted)';
+        } else if (lastWeekNew === 0) {
+            weekTrendEl.textContent = `较上周 +${weekNew}`;
+            weekTrendEl.style.color = 'var(--color-success)';
+        } else {
+            const diff = weekNew - lastWeekNew;
+            const sign = diff >= 0 ? '+' : '';
+            weekTrendEl.textContent = `较上周 ${sign}${diff}`;
+            weekTrendEl.style.color = diff >= 0 ? 'var(--color-success)' : 'var(--error-color)';
+        }
+    }
+
+    // 面试转化率（已获Offer / 已面试）
+    const offerRateEl = document.getElementById('stat-offer-rate');
+    if (offerRateEl) {
+        if (stats.interviewed > 0) {
+            const rate = Math.round((stats.offered / stats.interviewed) * 100);
+            offerRateEl.textContent = `面试转化 ${rate}%`;
+        } else {
+            offerRateEl.textContent = '面试转化 —';
+        }
+    }
+
+    // 求职仪表盘
+    renderDashboard(history);
 
     // 渲染状态分布
     renderStatusDistribution(stats, stats.total);
 
-    // V1.3 P1-5: 渲染市场趋势洞察
+    // 渲染市场洞察（城市筛选 + 薪资 + 技能热度 + 短板雷达）
     renderMarketInsights(history);
 
-    // 渲染最近沟通列表（V1.3 P0-3: 传入搜索词和评分筛选）
-    const searchText = dom.recordsSearch ? dom.recordsSearch.value.trim().toLowerCase() : '';
-    const scoreFilter = getCurrentScoreFilter();
-    renderRecentList(history, filter, searchText, scoreFilter);
+    // 渲染技能提取状态
+    renderSkillExtractStatus(history);
 }
 
 /**
- * V1.3 P0-3: 获取当前评分筛选状态
+ * V1.3 P0-3: 统计上周新增记录数
  */
-function getCurrentScoreFilter() {
-    const activeBtn = document.querySelector(
-        '.score-filter-btn[data-score][style*="var(--color-primary)"]'
-    );
-    if (activeBtn) return activeBtn.dataset.score;
-    // fallback: 检查 background 颜色
-    const btns = document.querySelectorAll('.score-filter-btn');
-    for (const btn of btns) {
-        if (btn.style.background && btn.style.background.includes('var(--color-primary)')) {
-            return btn.dataset.score;
-        }
-    }
-    return 'all';
+function countLastWeek(history) {
+    const now = Date.now();
+    const weekMs = 7 * 24 * 60 * 60 * 1000;
+    const lastWeekStart = now - 2 * weekMs;
+    const lastWeekEnd = now - weekMs;
+    return history.filter((h) => {
+        const ts = h.lastChatAt || h.updatedAt || h.createdAt || 0;
+        return ts >= lastWeekStart && ts < lastWeekEnd;
+    }).length;
 }
 
 /**
- * 渲染 7 天沟通趋势
- */
-function renderTrendChart(history) {
-    if (!dom.trendChart || !dom.trendLabels) return;
-
-    const days = [];
-    const now = new Date();
-    for (let i = 6; i >= 0; i--) {
-        const d = new Date(now);
-        d.setDate(d.getDate() - i);
-        d.setHours(0, 0, 0, 0);
-        days.push({
-            date: d,
-            startMs: d.getTime(),
-            endMs: d.getTime() + 86400000,
-            label: `${d.getMonth() + 1}/${d.getDate()}`,
-            count: 0,
-        });
-    }
-
-    history.forEach((h) => {
-        const ts = h.lastChatAt || h.updatedAt || h.createdAt;
-        if (!ts) return;
-        const day = days.find((d) => ts >= d.startMs && ts < d.endMs);
-        if (day) day.count++;
-    });
-
-    const max = Math.max(1, ...days.map((d) => d.count));
-    const total = days.reduce((sum, d) => sum + d.count, 0);
-    if (dom.trendTotal) dom.trendTotal.textContent = `合计 ${total} 次`;
-
-    const isToday = (d) => {
-        const t = new Date();
-        t.setHours(0, 0, 0, 0);
-        return d.startMs === t.getTime();
-    };
-
-    dom.trendChart.innerHTML = days
-        .map((d) => {
-            const heightPct = d.count === 0 ? 4 : (d.count / max) * 100;
-            const isActive = isToday(d);
-            return `<div class="flex-1 flex flex-col items-center justify-end h-full group cursor-default">
-            <div class="text-[10px] font-semibold text-gray-500 mb-0.5 opacity-0 group-hover:opacity-100 transition-opacity">${d.count > 0 ? d.count : ''}</div>
-            <div class="w-full rounded-t-md transition-all ${d.count > 0 ? 'bg-gradient-to-t from-indigo-400 to-indigo-500' : 'bg-gray-100'} ${isActive ? 'ring-2 ring-indigo-300' : ''}"
-                 style="height:${heightPct}%;min-height:4px;"></div>
-        </div>`;
-        })
-        .join('');
-
-    dom.trendLabels.innerHTML = days
-        .map((d) => {
-            const isToday = (() => {
-                const t = new Date();
-                t.setHours(0, 0, 0, 0);
-                return d.startMs === t.getTime();
-            })();
-            return `<div class="flex-1 text-center ${isToday ? 'text-indigo-600 font-bold' : ''}">${d.label}</div>`;
-        })
-        .join('');
-}
-
-/**
- * 渲染状态分布
+ * 渲染状态分布（V1.3 P0-3：Mock v2 风格，彩色横向堆叠条 + legend）
  */
 function renderStatusDistribution(stats, total) {
     if (!dom.statusDistribution) return;
 
     const items = [
-        { key: 'analyzed', label: '已分析', color: 'bg-purple-500' }, // V1.3 P0-3
-        { key: 'pending', label: '待沟通', color: 'bg-gray-400' },
-        { key: 'chatting', label: '沟通中', color: 'bg-blue-500' },
-        { key: 'interviewed', label: '已面试', color: 'bg-yellow-500' },
-        { key: 'offered', label: '已获 Offer', color: 'bg-green-500' },
-        { key: 'rejected', label: '已结束', color: 'bg-red-400' },
+        { key: 'analyzed', label: '已分析', color: '#8b5cf6' },
+        { key: 'pending', label: '待沟通', color: '#94a3b8' },
+        { key: 'chatting', label: '沟通中', color: '#3b82f6' },
+        { key: 'interviewed', label: '已面试', color: '#f59e0b' },
+        { key: 'offered', label: '已获 Offer', color: '#10b981' },
+        { key: 'rejected', label: '已结束', color: '#ef4444' },
     ];
 
-    dom.statusDistribution.innerHTML = items
+    if (total === 0) {
+        dom.statusDistribution.innerHTML =
+            '<div class="text-[10px] py-4 text-center" style="color:var(--text-muted);">暂无数据</div>';
+        return;
+    }
+
+    // 横向彩色堆叠条
+    const barHtml = items
         .map((item) => {
             const count = stats[item.key] || 0;
             const pct = total === 0 ? 0 : Math.round((count / total) * 100);
-            return `<div class="flex items-center gap-2 text-xs">
-            <div class="w-16 shrink-0 text-gray-600 font-medium">${item.label}</div>
-            <div class="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                <div class="h-full ${item.color} rounded-full transition-all duration-500" style="width:${pct}%;"></div>
-            </div>
-            <div class="w-12 text-right text-gray-700 font-semibold">${count} <span class="text-gray-400 font-normal">(${pct}%)</span></div>
-        </div>`;
+            return `<div class="status-seg status-seg-${item.key}" style="width:${pct}%;" title="${escapeHtml(item.label)} ${count}条 (${pct}%)"></div>`;
         })
         .join('');
+
+    // 下方 legend
+    const legendHtml = items
+        .map((item) => {
+            const count = stats[item.key] || 0;
+            return `<span class="status-legend-item">
+                <span class="status-dot" style="background:${item.color};"></span>
+                ${escapeHtml(item.label)} ${count}
+            </span>`;
+        })
+        .join('');
+
+    dom.statusDistribution.innerHTML = `
+        <div class="status-bar">${barHtml}</div>
+        <div class="status-legend">${legendHtml}</div>
+    `;
 }
 
 /**
@@ -3749,430 +4125,755 @@ function renderStatusDistribution(stats, total) {
  *  - 匹配度分布（5 档柱状图）
  */
 function renderMarketInsights(history) {
-    const withAnalysis = history.filter((h) => h.analysis);
+    // 缓存历史记录，供城市筛选切换时复用
+    lastHistoryForMarket = history;
 
-    // 1. 高频技能需求（skillGaps 聚合）
-    const skillCount = {};
-    withAnalysis.forEach((h) => {
-        (h.analysis.skillGaps || []).forEach((s) => {
-            if (s) skillCount[s] = (skillCount[s] || 0) + 1;
-        });
-    });
-    const topSkills = Object.entries(skillCount)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 10);
-    const maxSkillCount = topSkills.length > 0 ? topSkills[0][1] : 1;
+    // 渲染城市筛选器
+    renderCityFilter(history);
 
-    const topSkillsEl = document.getElementById('trend-top-skills');
-    if (topSkillsEl) {
-        if (topSkills.length === 0) {
-            topSkillsEl.innerHTML =
-                '<div class="text-[10px]" style="color:var(--text-muted);">暂无数据</div>';
-        } else {
-            topSkillsEl.innerHTML = topSkills
-                .map(([skill, count]) => {
-                    const pct = Math.round((count / maxSkillCount) * 100);
-                    return `<div class="flex items-center gap-2">
-                    <span class="text-[10px] w-20 truncate shrink-0" style="color:var(--text-secondary);" title="${escapeHtml(skill)}">${escapeHtml(skill)}</span>
-                    <div class="flex-1 h-3 rounded-full overflow-hidden" style="background:var(--color-bg-elevated);">
-                        <div class="h-full rounded-full" style="width:${pct}%;background:var(--color-primary);opacity:0.7;"></div>
-                    </div>
-                    <span class="text-[10px] shrink-0 font-medium" style="color:var(--text-muted);">${count}</span>
-                </div>`;
-                })
-                .join('');
-        }
-    }
+    // 渲染城市维度统计（始终基于全量数据，不受筛选影响）
+    renderCityStats(history);
 
-    // 2. 个人技能短板（weaknesses 聚合）
-    const weaknessCount = {};
-    withAnalysis.forEach((h) => {
-        (h.analysis.weaknesses || []).forEach((w) => {
-            if (w) weaknessCount[w] = (weaknessCount[w] || 0) + 1;
-        });
-    });
-    const topWeaknesses = Object.entries(weaknessCount)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 8);
-
-    const weaknessesEl = document.getElementById('trend-weaknesses');
-    if (weaknessesEl) {
-        if (topWeaknesses.length === 0) {
-            weaknessesEl.innerHTML =
-                '<span class="text-[10px]" style="color:var(--text-muted);">暂无数据</span>';
-        } else {
-            weaknessesEl.innerHTML = topWeaknesses
-                .map(
-                    ([w, count]) =>
-                        `<span class="text-[10px] px-1.5 py-0.5 rounded" style="background:rgba(239,68,68,0.1);color:var(--error-color);">${escapeHtml(w)} (${count})</span>`
-                )
-                .join('');
-        }
-    }
-
-    // 3. 匹配度分布（5 档）
-    const buckets = [0, 0, 0, 0, 0]; // <60, 60-70, 70-80, 80-90, >=90
-    history.forEach((h) => {
-        const s = h.matchScore;
-        if (s == null) return;
-        if (s < 60) buckets[0]++;
-        else if (s < 70) buckets[1]++;
-        else if (s < 80) buckets[2]++;
-        else if (s < 90) buckets[3]++;
-        else buckets[4]++;
-    });
-    const maxBucket = Math.max(...buckets, 1);
-
-    const scoreDistEl = document.getElementById('trend-score-dist');
-    if (scoreDistEl) {
-        const colors = [
-            'var(--color-error)',
-            'var(--color-warning)',
-            'var(--color-primary)',
-            'var(--color-primary)',
-            'var(--color-success)',
-        ];
-        scoreDistEl.innerHTML = buckets
-            .map((count, i) => {
-                const pct = Math.round((count / maxBucket) * 100);
-                return `<div class="flex-1 flex flex-col items-center justify-end">
-                <span class="text-[9px] mb-0.5 font-medium" style="color:var(--text-muted);">${count || ''}</span>
-                <div class="w-full rounded-t" style="height:${Math.max(pct, 4)}%;background:${colors[i]};opacity:0.7;"></div>
-            </div>`;
-            })
-            .join('');
-    }
+    // 按当前城市筛选渲染各洞察 card
+    rerenderMarketByCity();
 }
 
+// ============================================================
+//  市场洞察：城市筛选状态
+// ============================================================
+// 当前选中的城市（'all' = 全部城市）
+let marketCityFilter = 'all';
+// 最近一次加载的历史记录（供城市筛选切换时复用，避免重复读 storage）
+let lastHistoryForMarket = [];
+
 /**
- * 渲染最近沟通列表（V1.3 P0-3: 增强搜索/评分筛选/详情展开）
- *
- * 设计：
- *   - 列表项用统一 .card 玻璃质感
- *   - 左侧 3px 状态色条
- *   - 状态徽章用渐变胶囊
- *   - 点击展开分析详情（自荐语/评分/技能差距/改进建议）
- *   - 操作按钮：打开/删除
+ * 渲染城市筛选器 chips
  */
-function renderRecentList(history, filter, searchText, scoreFilter) {
-    if (!dom.historyList) return;
+function renderCityFilter(history) {
+    const chipsEl = document.getElementById('city-filter-chips');
+    const countEl = document.getElementById('city-filter-count');
+    if (!chipsEl) return;
 
-    // 筛选：状态
-    let filtered = filter === 'all' ? history : history.filter((h) => h.status === filter);
+    const cityList = getCityList(history);
+    const total = history.length;
 
-    // 筛选：搜索
-    if (searchText) {
-        filtered = filtered.filter(
-            (h) =>
-                (h.jobTitle || '').toLowerCase().includes(searchText) ||
-                (h.companyName || '').toLowerCase().includes(searchText)
-        );
+    if (countEl) {
+        countEl.textContent = `共 ${total} 条 · ${cityList.length} 个城市`;
     }
 
-    // 筛选：评分段（基于 matchScore 0-100）
-    if (scoreFilter && scoreFilter !== 'all') {
-        filtered = filtered.filter((h) => {
-            const s = h.matchScore;
-            if (s == null) return false;
-            if (scoreFilter === 'high') return s >= 80;
-            if (scoreFilter === 'mid') return s >= 60 && s < 80;
-            if (scoreFilter === 'low') return s < 60;
-            return true;
-        });
-    }
-
-    // 倒序：按 lastChatAt 降序
-    const sorted = filtered.slice().sort((a, b) => {
-        const ta = a.lastChatAt || a.updatedAt || a.createdAt || 0;
-        const tb = b.lastChatAt || b.updatedAt || b.createdAt || 0;
-        return tb - ta;
-    });
-
-    if (sorted.length === 0) {
-        const isFiltered = filter !== 'all' || searchText || (scoreFilter && scoreFilter !== 'all');
-        dom.historyList.innerHTML = `
-            <div class="text-center py-10">
-                <div class="w-20 h-20 mx-auto mb-4 rounded-2xl flex items-center justify-center" style="background:linear-gradient(135deg,#f1f5f9 0%,#e2e8f0 100%);">
-                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:#cbd5e1;">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                    </svg>
-                </div>
-                <p class="text-sm mb-1" style="color:var(--text-secondary);">${isFiltered ? '暂无符合条件的记录' : '还没有分析记录'}</p>
-                <p class="text-xs" style="color:var(--text-muted);">${isFiltered ? '试试调整筛选条件' : '分析岗位后会自动记录'}</p>
-            </div>`;
+    if (cityList.length === 0) {
+        chipsEl.innerHTML =
+            '<span class="text-[10px]" style="color: var(--text-muted)">分析岗位后自动聚合城市</span>';
         return;
     }
 
-    dom.historyList.innerHTML = sorted
-        .slice(0, 30)
-        .map((record) => {
-            const status = record.status || 'pending';
-            const jobTitle = escapeHtml(record.jobTitle || '未知岗位');
-            const company = escapeHtml(record.companyName || '');
-            const salary = record.salary ? escapeHtml(record.salary) : '';
-            const statusLabel = STATUS_LABELS[status] || '未知';
-            const ts = record.lastChatAt || record.updatedAt || record.createdAt;
-            const timeText = ts ? formatTime(ts) : '—';
-            const matchScore = record.matchScore || record.score || '';
-            const hasUrl = !!record.url;
-            const hasAnalysis = !!record.analysis;
+    // 全部城市 chip
+    const allActive = marketCityFilter === 'all';
+    let html = `<button class="city-chip ${allActive ? 'active' : ''}" data-city="all">全部 <span class="city-chip-count">${total}</span></button>`;
 
-            // V1.3 P0-3: 分析详情区域
-            const analysisDetail = hasAnalysis ? buildAnalysisDetailHtml(record.analysis) : '';
+    // 各城市 chip
+    for (const { city, count } of cityList) {
+        const isActive = marketCityFilter === city;
+        html += `<button class="city-chip ${isActive ? 'active' : ''}" data-city="${escapeHtml(city)}" title="${escapeHtml(city)}: ${count} 条">${escapeHtml(city)} <span class="city-chip-count">${count}</span></button>`;
+    }
 
-            return `
-            <div class="history-item status-${status}" data-id="${record.id}">
-                <!-- 第 1 行：岗位 + 状态徽章 -->
-                <div class="flex items-start justify-between gap-2 mb-1.5">
-                    <div class="flex-1 min-w-0">
-                        <div class="font-semibold text-[13px] truncate" style="color:var(--text-primary);">${jobTitle}</div>
-                        <div class="text-[11px] mt-0.5 truncate" style="color:var(--text-muted);">
-                            ${company}${company && salary ? ' · ' : ''}${salary}
-                        </div>
-                    </div>
-                    <span class="status-badge ${status}">${statusLabel}</span>
-                </div>
-                <!-- 第 2 行：时间 + 匹配度 + 展开按钮 -->
-                <div class="flex items-center gap-1.5 mb-2 text-[11px]" style="color:var(--text-muted);">
-                    <span>${timeText}</span>
-                    ${matchScore ? `<span class="match-score">⚡ ${matchScore}%</span>` : ''}
-                    ${hasAnalysis ? `<button class="btn-toggle-detail ml-auto text-[10px] font-medium transition-colors" style="color:var(--color-primary);" data-id="${record.id}">查看详情 ▾</button>` : ''}
-                </div>
-                <!-- 第 3 行：状态下拉 + 操作按钮 -->
-                <div class="flex gap-1.5">
-                    <select class="status-select flex-1" data-id="${record.id}" aria-label="修改状态">
-                        <option value="analyzed" ${status === 'analyzed' ? 'selected' : ''}>已分析</option>
-                        <option value="pending" ${status === 'pending' ? 'selected' : ''}>待沟通</option>
-                        <option value="chatting" ${status === 'chatting' ? 'selected' : ''}>沟通中</option>
-                        <option value="interviewed" ${status === 'interviewed' ? 'selected' : ''}>已面试</option>
-                        <option value="offered" ${status === 'offered' ? 'selected' : ''}>已获Offer</option>
-                        <option value="rejected" ${status === 'rejected' ? 'selected' : ''}>已结束</option>
-                    </select>
-                    <button class="btn-icon btn-open" data-url="${escapeHtml(record.url || '')}" ${hasUrl ? '' : 'disabled style="opacity:.4;cursor:not-allowed;"'}>
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                        打开
-                    </button>
-                    <button class="btn-icon btn-delete" data-id="${record.id}" aria-label="删除记录">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
-                        删除
-                    </button>
-                </div>
-                <!-- V1.3 P0-3: 分析详情（默认隐藏） -->
-                ${hasAnalysis ? `<div class="analysis-detail hidden mt-3 pt-3" style="border-top:1px solid var(--border);" data-detail-id="${record.id}">${analysisDetail}</div>` : ''}
-            </div>`;
-        })
-        .join('');
-
-    // 绑定事件
-    dom.historyList.querySelectorAll('.status-select').forEach((select) => {
-        select.addEventListener('change', async (e) => {
-            const id = e.target.dataset.id;
-            const status = e.target.value;
-            await updateRecordStatus(id, status);
-            showToast(`状态已更新为「${STATUS_LABELS[status] || status}」`);
-            loadStatistics();
-        });
-    });
-
-    dom.historyList.querySelectorAll('.btn-open').forEach((btn) => {
-        btn.addEventListener('click', (e) => {
-            const url = e.currentTarget.dataset.url;
-            if (!url || e.currentTarget.disabled) return;
-            chrome.tabs.create({ url });
-        });
-    });
-
-    dom.historyList.querySelectorAll('.btn-delete').forEach((btn) => {
-        btn.addEventListener('click', async (e) => {
-            const id = e.currentTarget.dataset.id;
-            const record = history.find((h) => h.id === id);
-            const title = record ? record.jobTitle || '未知岗位' : '该记录';
-            const ok = window.confirm(`确定删除「${title}」的记录吗？\n删除后无法恢复。`);
-            if (!ok) return;
-            await deleteChatRecord(id);
-            showToast('已删除');
-            loadStatistics();
-        });
-    });
-
-    // V1.3 P0-3: 详情展开/收起
-    dom.historyList.querySelectorAll('.btn-toggle-detail').forEach((btn) => {
-        btn.addEventListener('click', (e) => {
-            const id = e.currentTarget.dataset.id;
-            const detail = dom.historyList.querySelector(`[data-detail-id="${id}"]`);
-            if (!detail) return;
-            const isHidden = detail.classList.contains('hidden');
-            detail.classList.toggle('hidden');
-            e.currentTarget.textContent = isHidden ? '收起详情 ▴' : '查看详情 ▾';
-        });
-    });
-
-    // V1.3 P0-3: 复制自荐语
-    dom.historyList.querySelectorAll('.btn-copy-intro').forEach((btn) => {
-        btn.addEventListener('click', (e) => {
-            const text = e.currentTarget.dataset.intro || '';
-            if (!text) return;
-            navigator.clipboard
-                .writeText(text)
-                .then(() => {
-                    showToast('自荐语已复制');
-                })
-                .catch(() => {
-                    showToast('复制失败', 'error');
-                });
-        });
-    });
+    chipsEl.innerHTML = html;
 }
 
 /**
- * V1.3 P0-3: 构建分析详情 HTML
+ * 渲染城市维度统计 card
  */
-function buildAnalysisDetailHtml(analysis) {
-    const selfIntro = escapeHtml(analysis.selfIntro || '');
-    const grade = analysis.grade || '';
-    const overallScore = analysis.overallScore || 0;
-    const dims = analysis.dimensionScores || {};
-    const skillGaps = analysis.skillGaps || [];
-    const improvements = analysis.improvements || [];
-    const weaknesses = analysis.weaknesses || [];
-    const interviewPrep = analysis.interviewPrep || [];
+function renderCityStats(history) {
+    const el = document.getElementById('city-stats-list');
+    if (!el) return;
 
-    let html = '';
-
-    // 自荐语
-    if (selfIntro) {
-        html += `<div class="mb-2.5">
-            <div class="text-[10px] font-semibold mb-1" style="color:var(--text-muted);">自荐语</div>
-            <div class="text-xs leading-relaxed p-2 rounded-lg" style="background:var(--color-bg-elevated);color:var(--text-secondary);">${selfIntro.length > 150 ? selfIntro.slice(0, 150) + '...' : selfIntro}</div>
-            <button class="btn-copy-intro text-[10px] mt-1 font-medium transition-colors" style="color:var(--color-primary);" data-intro="${selfIntro.replace(/"/g, '&quot;')}">复制自荐语</button>
-        </div>`;
+    const cityStats = aggregateByCity(history);
+    if (cityStats.length === 0) {
+        el.innerHTML =
+            '<div class="text-[10px] py-3 text-center" style="color: var(--text-muted)">暂无数据，分析岗位后自动聚合</div>';
+        return;
     }
 
-    // 评分
-    if (grade || overallScore) {
-        html += `<div class="mb-2.5">
-            <div class="text-[10px] font-semibold mb-1" style="color:var(--text-muted);">评分</div>
-            <div class="flex items-center gap-2 text-xs">
-                <span class="font-bold" style="color:var(--color-primary);">${grade} · ${overallScore}/5</span>
-                ${dims.naturalness != null ? `<span style="color:var(--text-muted);">自然${dims.naturalness} | 针对${dims.relevance || dims.targeted || '-'} | 量化${dims.quantifiability || '-'} | 钩子${dims.hook || '-'}</span>` : ''}
-            </div>
-        </div>`;
-    }
+    const maxCount = cityStats[0].count;
+    const toK = (v) => (v >= 1000 ? `${Math.round(v / 1000)}K` : v);
 
-    // 技能差距
-    if (skillGaps.length > 0) {
-        html += `<div class="mb-2.5">
-            <div class="text-[10px] font-semibold mb-1" style="color:var(--error-color);">技能差距</div>
-            <div class="flex flex-wrap gap-1">${skillGaps.map((g) => `<span class="text-[10px] px-1.5 py-0.5 rounded" style="background:rgba(239,68,68,0.1);color:var(--error-color);">${escapeHtml(g)}</span>`).join('')}</div>
-        </div>`;
-    }
-
-    // 改进建议
-    if (improvements.length > 0) {
-        const validImprov = improvements.filter((i) => i);
-        if (validImprov.length > 0) {
-            html += `<div class="mb-2.5">
-                <div class="text-[10px] font-semibold mb-1" style="color:var(--color-warning);">改进建议</div>
-                <ul class="text-[11px] space-y-0.5" style="color:var(--text-secondary);">${validImprov.map((i) => `<li>· ${escapeHtml(i)}</li>`).join('')}</ul>
+    el.innerHTML = cityStats
+        .map((stat, i) => {
+            const barPct = Math.round((stat.count / maxCount) * 100);
+            const isTop = i < 3;
+            const barColor = isTop ? 'var(--color-primary)' : 'var(--color-primary-light, #a78bfa)';
+            const salaryText = stat.medianSalary ? `${toK(stat.medianSalary)}` : '-';
+            return `<div class="flex items-center gap-2">
+                <span class="text-[10px] w-6 shrink-0 text-center font-bold" style="color:${isTop ? 'var(--color-primary)' : 'var(--text-muted)'};">${i + 1}</span>
+                <span class="text-[10px] w-12 truncate shrink-0 font-medium" style="color:var(--text-secondary);" title="${escapeHtml(stat.city)}">${escapeHtml(stat.city)}</span>
+                <div class="flex-1 h-4 rounded relative overflow-hidden" style="background:var(--color-bg-elevated);">
+                    <div class="h-full rounded transition-all duration-500" style="width:${barPct}%;background:${barColor};opacity:0.7;"></div>
+                </div>
+                <span class="text-[10px] shrink-0 font-medium" style="color:var(--text-primary);min-width:28px;text-align:right;">${stat.count}条</span>
+                <span class="text-[9px] shrink-0" style="color:var(--text-muted);min-width:32px;text-align:right;">匹配${stat.avgMatch}%</span>
+                <span class="text-[9px] shrink-0" style="color:var(--color-success);min-width:32px;text-align:right;">中位${salaryText}</span>
             </div>`;
+        })
+        .join('');
+}
+
+/**
+ * 更新所有城市标签
+ */
+function updateCityTags(city) {
+    const label = city === 'all' ? '全部城市' : city;
+    const tags = [
+        'salary-analysis-city-tag',
+        'top-skills-city-tag',
+        'weaknesses-city-tag',
+        'score-dist-city-tag',
+    ];
+    for (const id of tags) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = label;
+    }
+}
+
+/**
+ * 市场洞察：按城市筛选后重新渲染
+ */
+function rerenderMarketByCity() {
+    const filtered = filterByCity(lastHistoryForMarket, marketCityFilter);
+    renderSkillDemandChart(filtered);
+    renderWeaknessRadar(filtered);
+    renderSalaryAnalysis(filtered);
+    renderMatchScoreDist(filtered);
+    updateCityTags(marketCityFilter);
+}
+
+/**
+ * 技能需求热度 TOP 10（Mock v2 样式：rank + skill name + progress + count）
+ * 仅展示 AI 提取出的市场需求技能；未提取时显示空态提示
+ */
+function renderSkillDemandChart(history) {
+    const el = document.getElementById('trend-top-skills');
+    if (!el) return;
+
+    const { items, extractedCount, totalRecords } = aggregateSkillDemand(history, 10);
+
+    // 未提取或没有有效技能时，显示与提取状态一致的提示，而不是把 skillGaps 长文本混进来
+    if (items.length === 0) {
+        const emptyTip =
+            totalRecords === 0 && extractedCount === 0
+                ? '点击上方「开始提取」，AI 将自动分析岗位中的市场需求技能'
+                : '暂无有效技能数据';
+        el.innerHTML = `<div class="py-4 text-center text-[10px]" style="color:var(--text-muted);">${emptyTip}</div>`;
+        return;
+    }
+
+    const maxCount = items[0].count;
+    el.innerHTML = items
+        .map((item, i) => {
+            const barPct = Math.round((item.count / maxCount) * 100);
+            const isTop3 = i < 3;
+            const rankBg = isTop3 ? 'var(--gradient-primary)' : 'var(--color-bg-elevated)';
+            const rankColor = isTop3 ? '#fff' : 'var(--text-muted)';
+            return `<div class="skill-bar">
+                <span class="skill-rank ${isTop3 ? 'top3' : ''}" style="background:${rankBg};color:${rankColor};">${i + 1}</span>
+                <span class="skill-name" title="${escapeHtml(item.skill)}">${escapeHtml(item.skill)}</span>
+                <div class="skill-progress-bg">
+                    <div class="skill-progress" style="width:${barPct}%;"></div>
+                </div>
+                <span class="skill-count">${item.count}</span>
+            </div>`;
+        })
+        .join('');
+}
+
+/**
+ * V1.3 P0-3: 渲染技能提取状态徽章 + 进度 + 按钮
+ * - 未提取/部分提取/全部提取 三态
+ * - 进度文本：已提取 X/Y · 最近 N 小时前
+ * - 按钮：开始提取 / 提取中（禁用）/ 全部已提取（禁用）
+ */
+function renderSkillExtractStatus(history) {
+    const badgeEl = document.getElementById('skill-extract-badge');
+    const statusEl = document.getElementById('skill-extract-status');
+    const progressEl = document.getElementById('skill-extract-progress');
+    const btnEl = document.getElementById('btn-skill-extract');
+    if (!badgeEl || !btnEl) return;
+
+    const total = history.length;
+    const extracted = history.filter(
+        (h) =>
+            h.extractedInfo &&
+            Array.isArray(h.extractedInfo.skills) &&
+            h.extractedInfo.skills.length > 0
+    ).length;
+    const pending = total - extracted;
+
+    // 徽章 + 状态文本
+    if (total === 0) {
+        badgeEl.className = 'skill-extract-badge pending';
+        badgeEl.textContent = '待提取';
+        if (statusEl) statusEl.textContent = '0/0 条已分析';
+        if (progressEl) progressEl.textContent = '尚无提取记录';
+        btnEl.disabled = true;
+        btnEl.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/></svg>暂无记录`;
+        btnEl.style.opacity = '0.5';
+        btnEl.style.cursor = 'not-allowed';
+        return;
+    }
+
+    if (extracted === 0) {
+        // 全部待提取
+        badgeEl.className = 'skill-extract-badge pending';
+        badgeEl.textContent = '待提取';
+        if (statusEl) statusEl.textContent = `0/${total} 条已分析`;
+        if (progressEl) progressEl.textContent = `待提取 ${total} 条`;
+        btnEl.disabled = false;
+        btnEl.style.opacity = '1';
+        btnEl.style.cursor = 'pointer';
+        btnEl.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>开始提取`;
+    } else if (extracted < total) {
+        // 部分提取
+        badgeEl.className = 'skill-extract-badge partial';
+        badgeEl.textContent = '提取中';
+        if (statusEl) statusEl.textContent = `${extracted}/${total} 条已分析`;
+        if (progressEl) {
+            const lastTs = getLastExtractedAt(history);
+            const timeText = lastTs ? `· 最近 ${formatRelativeTime(lastTs)}` : '';
+            progressEl.textContent = `已提取 ${extracted}/${total} ${timeText} · 待提取 ${pending} 条`;
+        }
+        btnEl.disabled = false;
+        btnEl.style.opacity = '1';
+        btnEl.style.cursor = 'pointer';
+        btnEl.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>继续提取 (${pending})`;
+    } else {
+        // 全部已提取
+        badgeEl.className = 'skill-extract-badge done';
+        badgeEl.textContent = 'AI 已提取';
+        if (statusEl) statusEl.textContent = `${extracted}/${total} 条已分析`;
+        if (progressEl) {
+            const lastTs = getLastExtractedAt(history);
+            const timeText = lastTs ? `· 最近 ${formatRelativeTime(lastTs)}` : '';
+            progressEl.textContent = `已提取 ${extracted}/${total} ${timeText}`;
+        }
+        btnEl.disabled = true;
+        btnEl.style.opacity = '0.6';
+        btnEl.style.cursor = 'not-allowed';
+        btnEl.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>全部已提取`;
+    }
+}
+
+/**
+ * V1.3 P0-3: 获取最近一次提取时间
+ */
+function getLastExtractedAt(history) {
+    let latest = 0;
+    history.forEach((h) => {
+        if (h.extractedInfo && h.extractedInfo.extractedAt) {
+            const ts = new Date(h.extractedInfo.extractedAt).getTime();
+            if (ts > latest) latest = ts;
+        }
+    });
+    return latest;
+}
+
+/**
+ * V1.3 P0-3: 相对时间格式化（X 小时前 / X 天前）
+ */
+function formatRelativeTime(timestamp) {
+    if (!timestamp) return '';
+    const diff = Date.now() - timestamp;
+    const minutes = Math.floor(diff / 60000);
+    const hours = Math.floor(diff / 3600000);
+    const days = Math.floor(diff / 86400000);
+    if (minutes < 1) return '刚刚';
+    if (minutes < 60) return `${minutes} 分钟前`;
+    if (hours < 24) return `${hours} 小时前`;
+    if (days < 30) return `${days} 天前`;
+    return new Date(timestamp).toLocaleDateString('zh-CN');
+}
+
+// ============================================================
+//  V1.3 P0-3: AI 批量提取岗位信息
+//  - 手动触发，每次提取 5 条未提取的记录
+//  - 提取成功后标记 extractedInfo，下次不再提取
+//  - 提取过程中按钮显示进度，禁用重复点击
+// ============================================================
+
+let isExtracting = false;
+
+/**
+ * V1.3 P0-3: AI 批量提取岗位信息
+ * 每次提取 5 条未提取的记录，标记 extractedInfo
+ */
+async function handleSkillExtract() {
+    if (isExtracting) {
+        showToast('正在提取中，请稍候', 'info');
+        return;
+    }
+
+    const btnEl = document.getElementById('btn-skill-extract');
+    if (!btnEl || btnEl.disabled) return;
+
+    // 检查 API 配置
+    const config = await getUserConfig();
+    if (!config.apiKey || !config.apiUrl) {
+        showToast('请先在设置中配置 AI API', 'error');
+        return;
+    }
+
+    isExtracting = true;
+    const originalBtn = btnEl.innerHTML;
+    btnEl.disabled = true;
+    btnEl.style.opacity = '0.7';
+    btnEl.style.cursor = 'wait';
+
+    try {
+        const history = await getAllChatHistory();
+        const pending = history.filter(
+            (h) =>
+                !h.extractedInfo ||
+                !Array.isArray(h.extractedInfo.skills) ||
+                h.extractedInfo.skills.length === 0
+        );
+
+        if (pending.length === 0) {
+            showToast('所有记录已提取完毕', 'info');
+            return;
+        }
+
+        const batchSize = Math.min(5, pending.length);
+        const batch = pending.slice(0, batchSize);
+
+        btnEl.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" class="animate-spin"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>提取中 (0/${batchSize})`;
+
+        let successCount = 0;
+        let failCount = 0;
+        let skipCount = 0;
+        let lastErrorReason = '';
+
+        for (let i = 0; i < batch.length; i++) {
+            const record = batch[i];
+            btnEl.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" class="animate-spin"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>提取中 (${i + 1}/${batchSize})`;
+
+            try {
+                const extractedInfo = await extractJobInfo(record, config);
+                if (extractedInfo) {
+                    // 标记已提取
+                    record.extractedInfo = {
+                        ...extractedInfo,
+                        extractedAt: new Date().toISOString(),
+                    };
+                    await upsertChatRecord(record);
+                    successCount++;
+                } else {
+                    // extractJobInfo 返回 null：JD 原文为空，跳过
+                    skipCount++;
+                }
+            } catch (err) {
+                console.error('[skill-extract] 提取失败', record.id, err);
+                failCount++;
+                const msg = err?.message || String(err);
+                if (
+                    msg.includes('API') ||
+                    msg.includes('401') ||
+                    msg.includes('403') ||
+                    msg.includes('429')
+                ) {
+                    lastErrorReason = 'API 认证或请求失败';
+                } else if (msg.includes('提示词模板') || msg.includes('template')) {
+                    lastErrorReason = '未找到提取模板';
+                } else {
+                    lastErrorReason = lastErrorReason || msg.slice(0, 40);
+                }
+            }
+        }
+
+        // 重新渲染
+        await loadStatistics();
+
+        if (successCount > 0 && failCount === 0) {
+            const skipNote = skipCount > 0 ? `，跳过 ${skipCount} 条（无 JD 原文）` : '';
+            showToast(`成功提取 ${successCount} 条记录${skipNote}`);
+        } else if (successCount > 0 && failCount > 0) {
+            showToast(`提取完成：成功 ${successCount} 条，失败 ${failCount} 条`, 'info');
+        } else if (failCount === 0 && skipCount > 0) {
+            showToast(
+                `所有记录均无 JD 原文（跳过 ${skipCount} 条），新分析的记录会自动保存 JD 原文`,
+                'info'
+            );
+        } else {
+            const reason = lastErrorReason || '请检查 API 配置';
+            showToast(`提取失败 ${failCount} 条，${reason}`, 'error');
+        }
+    } catch (err) {
+        console.error('[skill-extract] 批量提取异常', err);
+        showToast('提取失败：' + (err.message || '未知错误'), 'error');
+    } finally {
+        isExtracting = false;
+        btnEl.disabled = false;
+        btnEl.style.opacity = '1';
+        btnEl.style.cursor = 'pointer';
+    }
+}
+
+/**
+ * V1.3 P0-3: 调用 AI 提取单条岗位信息
+ * @returns {Object|null} extractedInfo（skills/category/experience/education/salaryMin/salaryMax/salaryMonths/keywords）
+ */
+async function extractJobInfo(record, config) {
+    // 获取 job-extraction 模板
+    const tpl = await promptStore.getActiveTemplate('job-extraction');
+    if (!tpl) {
+        throw new Error('未找到 job-extraction 提示词模板');
+    }
+
+    // 获取 JD 原文：优先 record.jdText，其次 analysis.jdSummary
+    let jdText = record.jdText || record.analysis?.jdSummary || '';
+
+    // 如果 JD 原文为空，尝试从 analysis 中拼接可用信息（老记录 fallback）
+    if (!jdText && record.analysis) {
+        const a = record.analysis;
+        const parts = [];
+        if (a.skillGaps && a.skillGaps.length > 0) {
+            parts.push(`岗位要求的技能（从分析结果提取）：${a.skillGaps.join('、')}`);
+        }
+        if (a.interviewPrep && a.interviewPrep.length > 0) {
+            parts.push(`面试准备重点：${a.interviewPrep.join('、')}`);
+        }
+        if (a.improvements && a.improvements.length > 0) {
+            parts.push(`改进建议：${a.improvements.filter(Boolean).join('、')}`);
+        }
+        if (parts.length > 0) {
+            jdText = parts.join('\n');
         }
     }
 
-    // 技能不足
-    if (weaknesses.length > 0) {
-        html += `<div class="mb-2.5">
-            <div class="text-[10px] font-semibold mb-1" style="color:var(--error-color);">技能不足</div>
-            <div class="flex flex-wrap gap-1">${weaknesses.map((w) => `<span class="text-[10px] px-1.5 py-0.5 rounded" style="background:rgba(239,68,68,0.1);color:var(--error-color);">${escapeHtml(w)}</span>`).join('')}</div>
-        </div>`;
+    // 如果仍然没有 JD 内容，跳过该记录（不算失败，只是无法提取）
+    if (!jdText || jdText.trim().length < 10) {
+        console.warn('[skill-extract] JD 原文为空，跳过记录', record.id, record.jobTitle);
+        return null;
     }
 
-    // 面试准备
-    if (interviewPrep.length > 0) {
-        html += `<div class="mb-1">
-            <div class="text-[10px] font-semibold mb-1" style="color:var(--color-warning);">面试准备</div>
-            <div class="flex flex-wrap gap-1">${interviewPrep.map((p) => `<span class="text-[10px] px-1.5 py-0.5 rounded" style="background:rgba(245,158,11,0.1);color:var(--color-warning);">${escapeHtml(p)}</span>`).join('')}</div>
-        </div>`;
-    }
+    // 插值
+    const vars = {
+        jobTitle: record.jobTitle || '',
+        company: record.companyName || '',
+        city: record.city || '',
+        salary: record.salary || '',
+        jdText,
+    };
+    const { result: prompt } = promptStore.interpolate(tpl.template, vars);
 
-    if (!html) {
-        html = `<div class="text-xs" style="color:var(--text-muted);">暂无分析详情</div>`;
-    }
-
-    return html;
-}
-
-// 筛选器事件
-if (dom.historyFilter) {
-    dom.historyFilter.addEventListener('change', loadStatistics);
-}
-
-// V1.3 P0-3: 搜索框事件（防抖 300ms）
-if (dom.recordsSearch) {
-    let searchTimer = null;
-    dom.recordsSearch.addEventListener('input', () => {
-        clearTimeout(searchTimer);
-        searchTimer = setTimeout(loadStatistics, 300);
+    // 调用 AI（使用 JSON 专用 system prompt，避免默认 Markdown 提示冲突）
+    const rawContent = await callAiApi(config, prompt, {
+        systemPrompt:
+            '你是一位严谨的招聘信息解析助手。用户会要求你从 JD 中提取结构化信息。请严格按用户要求的 JSON 格式输出，不要 Markdown 代码块，不要额外解释。',
     });
+
+    // 解析 JSON
+    const extracted = parseExtractedInfo(rawContent);
+    return extracted;
 }
 
-// V1.3 P0-3: 评分筛选按钮事件
-document.querySelectorAll('.score-filter-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-        // 更新按钮样式
-        document.querySelectorAll('.score-filter-btn').forEach((b) => {
-            b.style.background = 'var(--color-bg-elevated)';
-            b.style.color = 'var(--text-muted)';
-        });
-        btn.style.background = 'var(--color-primary)';
-        btn.style.color = '#fff';
-        loadStatistics();
-    });
-});
+/**
+ * V1.3 P0-3: 解析 AI 返回的岗位信息 JSON
+ * 容错处理：去除 markdown 包裹、按平衡大括号提取 JSON、字段校验
+ */
+function parseExtractedInfo(rawContent) {
+    if (!rawContent) return null;
 
-// 清空按钮
-if (dom.btnClearHistory) {
-    dom.btnClearHistory.addEventListener('click', async () => {
-        if (confirm('确定要清空所有沟通记录吗？')) {
-            await saveChatHistory([]);
-            showToast('已清空');
-            loadStatistics();
+    let text = rawContent.trim();
+
+    // 去除 markdown 代码块包裹（支持 ```json ... ``` 及 ``` ... ```）
+    text = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '');
+
+    // 去掉常见 AI 前缀说明
+    text = text.replace(/^(?:以下是|这是|输出如下)[:：]?\s*/i, '').trim();
+
+    // 按平衡大括号提取第一个 JSON 对象
+    const jsonText = extractFirstJsonObject(text);
+    if (!jsonText) {
+        console.error('[skill-extract] 未找到 JSON 对象', text.slice(0, 500));
+        return null;
+    }
+
+    // 清理常见 AI JSON 错误：尾随逗号
+    const cleaned = jsonText.replace(/,\s*([}\]])/g, '$1');
+
+    let parsed;
+    try {
+        parsed = JSON.parse(cleaned);
+    } catch (e) {
+        console.error('[skill-extract] JSON 解析失败', e, cleaned.slice(0, 500));
+        return null;
+    }
+
+    // 字段校验 + 兜底
+    const result = {
+        skills: Array.isArray(parsed.skills)
+            ? parsed.skills.filter((s) => s && String(s).trim()).map((s) => String(s).trim())
+            : [],
+        category: parsed.category || null,
+        experience: parsed.experience || null,
+        education: parsed.education || null,
+        salaryMin: typeof parsed.salaryMin === 'number' ? parsed.salaryMin : null,
+        salaryMax: typeof parsed.salaryMax === 'number' ? parsed.salaryMax : null,
+        salaryMonths: typeof parsed.salaryMonths === 'number' ? parsed.salaryMonths : null,
+        keywords: Array.isArray(parsed.keywords)
+            ? parsed.keywords.filter((k) => k && String(k).trim()).map((k) => String(k).trim())
+            : [],
+    };
+
+    // 至少要有 skills 才算提取成功
+    if (result.skills.length === 0) {
+        console.warn('[skill-extract] skills 为空', parsed);
+        return null;
+    }
+
+    return result;
+}
+
+/**
+ * 从文本中提取第一个平衡大括号 JSON 对象
+ */
+function extractFirstJsonObject(text) {
+    const start = text.indexOf('{');
+    if (start === -1) return null;
+
+    let depth = 0;
+    let inString = false;
+    let escape = false;
+    for (let i = start; i < text.length; i++) {
+        const ch = text[i];
+        if (inString) {
+            if (escape) {
+                escape = false;
+            } else if (ch === '\\') {
+                escape = true;
+            } else if (ch === '"') {
+                inString = false;
+            }
+        } else {
+            if (ch === '"') {
+                inString = true;
+            } else if (ch === '{') {
+                depth++;
+            } else if (ch === '}') {
+                depth--;
+                if (depth === 0) {
+                    return text.slice(start, i + 1);
+                }
+            }
         }
-    });
+    }
+    return null;
+}
+
+// V1.3 P0-3: 绑定技能提取按钮事件
+const btnSkillExtract = document.getElementById('btn-skill-extract');
+if (btnSkillExtract) {
+    btnSkillExtract.addEventListener('click', handleSkillExtract);
+}
+
+/**
+ * 个人短板雷达（V1.3 P0-3：Mock v2 风格，红色圆角 tag）
+ */
+function renderWeaknessRadar(history) {
+    const el = document.getElementById('trend-weaknesses');
+    if (!el) return;
+
+    const { items, totalRecords } = aggregateWeaknesses(history, 10);
+    if (items.length === 0) {
+        el.innerHTML = '<span class="text-[10px]" style="color:var(--text-muted);">暂无数据</span>';
+        return;
+    }
+
+    el.innerHTML = items
+        .map((item) => {
+            return `<span class="weakness-tag" title="${escapeHtml(item.weakness)} · ${item.count}次 · ${item.percentage}%">
+                ${escapeHtml(item.weakness)}
+                <span class="weakness-tag-count">${item.count}</span>
+            </span>`;
+        })
+        .join('');
+}
+
+/**
+ * 薪资分析（Mock v2：独立白底卡片，大字号区间 + 中位/均薪/样本）
+ */
+function renderSalaryAnalysis(history) {
+    const el = document.getElementById('trend-salary-analysis');
+    if (!el) return;
+
+    const overall = aggregateSalaryOverall(history);
+
+    if (!overall) {
+        el.innerHTML =
+            '<div class="text-[10px]" style="color:var(--text-muted);">暂无薪资数据</div>';
+        return;
+    }
+
+    const toK = (v) => (v >= 1000 ? `${Math.round(v / 1000)}K` : v);
+
+    el.innerHTML = `
+        <div class="salary-main">
+            <span class="salary-range-big">${toK(overall.min)}-${toK(overall.max)}</span>
+            <span style="font-size:11px;color:var(--text-muted);">/ 月</span>
+        </div>
+        <div class="salary-meta-row">
+            <span class="salary-meta-item">中位 <strong>${toK(overall.median)}</strong></span>
+            <span class="salary-meta-item">均薪 <strong>${toK(overall.avg)}</strong></span>
+            <span class="salary-meta-item">样本 <strong>${overall.count}</strong></span>
+        </div>
+    `;
+}
+
+/**
+ * 匹配度分布直方图
+ */
+function renderMatchScoreDist(history) {
+    const el = document.getElementById('trend-score-dist');
+    if (!el) return;
+
+    const { buckets, total } = aggregateMatchScoreDist(history);
+    if (total === 0) {
+        el.innerHTML =
+            '<div class="text-[10px] py-4 text-center" style="color:var(--text-muted);">暂无匹配度数据</div>';
+        return;
+    }
+
+    el.innerHTML = buckets
+        .map((b) => {
+            return `<div class="flex-1 flex flex-col items-center justify-end">
+                <span class="text-[9px] mb-0.5 font-medium" style="color:var(--text-muted);">${b.count || ''}</span>
+                <div class="w-full rounded-t transition-all duration-500" style="height:${Math.max(b.barHeight, 4)}%;background:${b.color};opacity:0.75;"></div>
+            </div>`;
+        })
+        .join('');
+}
+
+/**
+ * 求职仪表盘：匹配度趋势 + 状态漏斗 + 投递节奏
+ */
+function renderDashboard(history) {
+    renderMatchTrendChart(history);
+    renderStatusFunnel(history);
+    renderWeeklyRhythm(history);
+}
+
+/**
+ * 匹配度趋势（Mock v2：近 10 天迷你柱状图，峰值高亮）
+ */
+function renderMatchTrendChart(history) {
+    const el = document.getElementById('dashboard-match-trend');
+    if (!el) return;
+
+    const data = aggregateMatchTrend(history, 30);
+    const validPoints = data.filter((d) => d.avgScore != null);
+
+    if (validPoints.length === 0) {
+        el.innerHTML =
+            '<div class="text-[10px] py-4 text-center" style="color:var(--text-muted);">暂无趋势数据</div>';
+        return;
+    }
+
+    // 取最近 10 个有数据的天（不够则用最近 10 天）
+    const points = validPoints.slice(-10);
+    const maxScore = Math.max(...points.map((d) => d.avgScore), 1);
+
+    const barsHtml = points
+        .map((d) => {
+            const isPeak = d.avgScore === maxScore;
+            const heightPct = Math.round((d.avgScore / 100) * 100);
+            return `<div class="mini-trend-bar ${isPeak ? 'peak' : ''}" style="height:${Math.max(heightPct, 4)}%;" title="${d.label} 平均 ${d.avgScore}%"></div>`;
+        })
+        .join('');
+
+    el.innerHTML = `
+        <div class="mini-trend">${barsHtml}</div>
+        <div class="text-[10px]" style="color:var(--text-muted);">峰值 <strong style="color:var(--color-primary);">${maxScore}%</strong></div>
+    `;
+}
+
+/**
+ * 状态漏斗（Mock v2：简洁标签 + 进度条 + 数量）
+ */
+function renderStatusFunnel(history) {
+    const el = document.getElementById('dashboard-status-funnel');
+    if (!el) return;
+
+    const { stages, total } = aggregateStatusFunnel(history);
+    if (total === 0) {
+        el.innerHTML =
+            '<div class="text-[10px] py-4 text-center" style="color:var(--text-muted);">暂无数据</div>';
+        return;
+    }
+
+    const maxCount = Math.max(...stages.map((s) => s.count), 1);
+
+    el.innerHTML = stages
+        .map((s) => {
+            const widthPct = Math.round((s.count / maxCount) * 100);
+            return `<div class="funnel-row">
+                <span class="funnel-label">${s.label}</span>
+                <div class="funnel-bar-bg">
+                    <div class="funnel-bar" style="width:${Math.max(widthPct, 2)}%;"></div>
+                </div>
+                <span class="funnel-value">${s.count}</span>
+            </div>`;
+        })
+        .join('');
+}
+
+/**
+ * 投递节奏柱状图（Mock v2：近 8 周迷你柱状图，本周高亮）
+ */
+function renderWeeklyRhythm(history) {
+    const el = document.getElementById('dashboard-weekly-rhythm');
+    if (!el) return;
+
+    const data = aggregateWeeklyRhythm(history, 8);
+    const maxCount = Math.max(...data.map((d) => d.count), 1);
+    const currentWeekCount = data[data.length - 1]?.count || 0;
+
+    const barsHtml = data
+        .map((d, i) => {
+            const isCurrent = i === data.length - 1;
+            const barPct = Math.round((d.count / maxCount) * 100);
+            return `<div class="mini-trend-bar ${isCurrent ? 'peak' : ''}" style="height:${Math.max(barPct, 4)}%; background:var(--color-info);" title="${d.weekLabel} ${d.count} 次"></div>`;
+        })
+        .join('');
+
+    el.innerHTML = `
+        <div class="mini-trend">${barsHtml}</div>
+        <div class="text-[10px]" style="color:var(--text-muted);">本周 <strong style="color:var(--color-info);">${currentWeekCount}</strong> 次</div>
+    `;
+}
+
+/**
+ * 渲染最近沟通列表（V1.3 P0-3 重构后已移除：明细交给 records-page）
+ * 保留空函数避免外部调用报错
+ */
+function renderRecentList() {
+    /* no-op: 明细列表已迁移到 records-page.html */
+}
+
+/**
+ * 构建分析详情 HTML（V1.3 P0-3 重构后已移除：明细交给 records-page）
+ */
+function buildAnalysisDetailHtml() {
+    return '';
 }
 
 /**
  * V1.3 P0-4: 导出分析记录为 CSV
  *  - 零依赖，Excel 可直接打开
- *  - 导出当前筛选结果
+ *  - 导出全量记录（明细已交给 records-page，这里只做导出）
  *  - BOM 头确保中文正确显示
  */
 async function exportRecordsToCSV() {
     const history = await getAllChatHistory();
-    const filter = dom.historyFilter ? dom.historyFilter.value : 'all';
-    const searchText = dom.recordsSearch ? dom.recordsSearch.value.trim().toLowerCase() : '';
-    const scoreFilter = getCurrentScoreFilter();
 
-    // 复用筛选逻辑
-    let filtered = filter === 'all' ? history : history.filter((h) => h.status === filter);
-    if (searchText) {
-        filtered = filtered.filter(
-            (h) =>
-                (h.jobTitle || '').toLowerCase().includes(searchText) ||
-                (h.companyName || '').toLowerCase().includes(searchText)
-        );
-    }
-    if (scoreFilter && scoreFilter !== 'all') {
-        filtered = filtered.filter((h) => {
-            const s = h.matchScore;
-            if (s == null) return false;
-            if (scoreFilter === 'high') return s >= 80;
-            if (scoreFilter === 'mid') return s >= 60 && s < 80;
-            if (scoreFilter === 'low') return s < 60;
-            return true;
-        });
-    }
-
-    if (filtered.length === 0) {
+    if (history.length === 0) {
         showToast('没有可导出的记录', 'error');
         return;
     }
@@ -4181,6 +4882,7 @@ async function exportRecordsToCSV() {
     const headers = [
         '岗位名称',
         '公司名称',
+        '城市',
         '薪资',
         '匹配度',
         '评级',
@@ -4195,7 +4897,7 @@ async function exportRecordsToCSV() {
     ];
 
     // CSV 行
-    const rows = filtered.map((record) => {
+    const rows = history.map((record) => {
         const a = record.analysis || {};
         const analyzedAt = a.analyzedAt ? new Date(a.analyzedAt).toLocaleString('zh-CN') : '';
         const statusLabel = STATUS_LABELS[record.status] || record.status || '';
@@ -4203,6 +4905,7 @@ async function exportRecordsToCSV() {
         return [
             csvEscape(record.jobTitle || ''),
             csvEscape(record.companyName || ''),
+            csvEscape(record.city || ''),
             csvEscape(record.salary || ''),
             record.matchScore != null ? record.matchScore + '%' : '',
             csvEscape(a.grade || ''),
@@ -4232,7 +4935,7 @@ async function exportRecordsToCSV() {
     a.click();
     URL.revokeObjectURL(url);
 
-    showToast(`已导出 ${filtered.length} 条记录`);
+    showToast(`已导出 ${history.length} 条记录`);
 }
 
 /**
@@ -4259,6 +4962,20 @@ if (btnOpenRecordsPage) {
     btnOpenRecordsPage.addEventListener('click', () => {
         const url = chrome.runtime.getURL('records-page.html');
         chrome.tabs.create({ url });
+    });
+}
+
+// 市场洞察：城市筛选 chip 事件委托
+const cityFilterChips = document.getElementById('city-filter-chips');
+if (cityFilterChips) {
+    cityFilterChips.addEventListener('click', (e) => {
+        const chip = e.target.closest('.city-chip');
+        if (!chip) return;
+        const city = chip.dataset.city;
+        if (!city || city === marketCityFilter) return;
+        marketCityFilter = city;
+        rerenderMarketByCity();
+        renderCityFilter(lastHistoryForMarket);
     });
 }
 
@@ -4406,6 +5123,12 @@ async function startBatchAnalysis() {
     const selectedJobs = batchState.jobs.filter((j) => batchState.selectedIds.has(j.id));
     if (selectedJobs.length === 0) return;
 
+    const config = await getUserConfig();
+    if (!config?.apiKey) {
+        showToast('请先配置 API Key', 'error');
+        return;
+    }
+
     batchState.phase = 'analyzing';
     batchState.aborted = false;
     batchState.results = [];
@@ -4416,13 +5139,7 @@ async function startBatchAnalysis() {
     batchDom.results.classList.add('hidden');
     batchDom.btnStartBatch.disabled = true;
 
-    const config = await getUserConfig();
-    if (!config?.apiKey) {
-        showToast('请先配置 API Key', 'error');
-        batchState.phase = 'selecting';
-        batchDom.btnStartBatch.disabled = false;
-        return;
-    }
+    const resumeText = config.resume || '';
 
     for (let i = 0; i < selectedJobs.length; i++) {
         if (batchState.aborted) break;
@@ -4435,44 +5152,47 @@ async function startBatchAnalysis() {
         if (batchDom.progressBar) batchDom.progressBar.style.width = pct + '%';
         if (batchDom.progressText)
             batchDom.progressText.textContent = `${i + 1}/${selectedJobs.length}`;
-        if (batchDom.currentJob) batchDom.currentJob.textContent = `正在分析：${job.title}`;
+        if (batchDom.currentJob)
+            batchDom.currentJob.textContent = `正在分析：${job.title}${job.url ? '（后台抓取 JD）' : ''}`;
 
         try {
-            // 1. 抓取 JD（如果有 URL）
+            // 1. 按 URL 后台静默抓取该岗位自己的 JD（此前误用 fetchJd 抓的是当前活动页）
             let jdText = '';
-            if (job.url) {
-                const jdResult = await new Promise((resolve) => {
-                    chrome.runtime.sendMessage({ action: 'fetchJd' }, (res) => {
-                        resolve(res || { ok: false });
-                    });
-                });
-                if (jdResult.ok) jdText = jdResult.text || '';
+            let jdFailed = false;
+            if (job.url && isZhipinUrl(job.url)) {
+                const jdResult = await fetchJdByUrl(job.url);
+                if (jdResult?.ok && jdResult.text) {
+                    jdText = jdResult.text;
+                } else {
+                    jdFailed = true;
+                }
             }
 
-            // 2. 调用 AI 分析
-            const prompt = buildBatchAnalysisPrompt(job, jdText);
-            const aiResult = await callAiApi(config, prompt);
+            // 2. 调用 AI 分析 —— callAiApi 成功返回字符串、失败抛异常（此前按 {ok,text} 判定导致全部误报失败）
+            const prompt = buildBatchAnalysisPrompt(job, jdText, resumeText);
+            const aiText = await callAiApi(config, prompt);
+            const parsed = parseBatchAiResult(aiText);
 
-            if (aiResult.ok) {
-                batchState.results.push({
-                    job,
-                    ok: true,
-                    result: aiResult.text,
-                });
-            } else {
-                batchState.results.push({
-                    job,
-                    ok: false,
-                    error: aiResult.error || 'AI 分析失败',
-                });
-            }
+            batchState.results.push({
+                job,
+                ok: true,
+                text: aiText,
+                parsed,
+                jdUsed: !!jdText,
+                jdFailed,
+                saved: false,
+            });
         } catch (err) {
             batchState.results.push({
                 job,
                 ok: false,
-                error: err.message || '未知错误',
+                error: err?.message || '未知错误',
+                code: err?.code,
             });
         }
+
+        // 已完成的即时刷新，让用户看到逐条产出
+        renderBatchResults();
 
         // 间隔 1 秒，避免 API 限流
         if (i < selectedJobs.length - 1 && !batchState.aborted) {
@@ -4487,13 +5207,88 @@ async function startBatchAnalysis() {
         batchDom.currentJob.textContent = batchState.aborted ? '已停止' : '分析完成';
     batchDom.btnStartBatch.disabled = false;
 
-    // 渲染结果
+    // 渲染结果 + 落盘到分析记录
     renderBatchResults();
     batchDom.results.classList.remove('hidden');
+    await persistBatchResults();
 
+    const okCount = batchState.results.filter((r) => r.ok).length;
     showToast(
-        batchState.aborted ? '批量分析已停止' : `批量分析完成，${batchState.results.length} 条结果`
+        batchState.aborted
+            ? `批量分析已停止（完成 ${okCount} 条）`
+            : `批量分析完成：成功 ${okCount} 条 / 共 ${batchState.results.length} 条`,
+        okCount > 0 ? 'success' : 'error'
     );
+}
+
+/**
+ * 按 URL 在后台标签页抓取单个岗位的 JD（经 background，不干扰当前页面）。
+ */
+function fetchJdByUrl(url) {
+    return new Promise((resolve) => {
+        chrome.runtime.sendMessage({ action: 'fetchJdByUrl', payload: { url } }, (res) => {
+            if (chrome.runtime.lastError) {
+                resolve({ ok: false, error: chrome.runtime.lastError.message });
+                return;
+            }
+            resolve(res || { ok: false, error: '无响应' });
+        });
+    });
+}
+
+/**
+ * 批量分析结果写入分析记录（V1.3.1：此前结果只存于临时 DOM，刷新即丢）。
+ * 已存在的记录（同 jobId / 同 URL）做更新而不是重复插入。
+ */
+async function persistBatchResults() {
+    const okResults = batchState.results.filter((r) => r.ok && r.parsed);
+    if (!okResults.length) return;
+
+    const history = await getAllChatHistory();
+    let savedCount = 0;
+    for (const r of okResults) {
+        const { matchScore, grade, intro, gaps } = r.parsed;
+        const existing = history.find(
+            (h) => (r.job.jobId && h.jobId === r.job.jobId) || (r.job.url && h.url === r.job.url)
+        );
+        const record = {
+            id:
+                existing?.id ||
+                r.job.id ||
+                `batch-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            jobId: r.job.jobId || existing?.jobId || '',
+            jobTitle: r.job.title,
+            salary: r.job.salary || existing?.salary || '',
+            city: existing?.city || '',
+            companyName: r.job.company || existing?.companyName || '',
+            companyId: existing?.companyId || '',
+            url: r.job.url || existing?.url || '',
+            matchScore: matchScore ?? null,
+            grade,
+            status: existing?.status === 'analyzed' ? 'analyzed' : 'batch-analyzed',
+            analysis: {
+                matchPercent: matchScore != null ? String(matchScore) : '',
+                grade,
+                selfIntro: intro,
+                gaps:
+                    gaps && gaps !== '无明显差距'
+                        ? gaps
+                              .split(/[、,，;；]/)
+                              .map((s) => s.trim())
+                              .filter(Boolean)
+                        : [],
+                source: 'batch',
+                analyzedAt: Date.now(),
+            },
+            updatedAt: Date.now(),
+        };
+        await upsertChatRecord(record);
+        savedCount++;
+    }
+    loadStatistics();
+    if (savedCount > 0) {
+        showToast(`已写入 ${savedCount} 条分析记录`, 'success');
+    }
 }
 
 // 停止分析
@@ -4508,26 +5303,41 @@ function renderBatchResults() {
     if (!batchDom.resultItems) return;
 
     batchDom.resultItems.innerHTML = batchState.results
-        .map((r) => {
+        .map((r, idx) => {
+            const title = escapeHtml(r.job.title);
+            const meta = `${escapeHtml(r.job.company || '')}${r.job.salary ? ' · ' + escapeHtml(r.job.salary) : ''}`;
             if (r.ok) {
-                // 简单解析 AI 结果
-                const text = r.result || '';
-                const matchScore = text.match(/匹配度[：:]\s*(\d+)/)?.[1] || '';
-                const grade = text.match(/评级[：:]\s*([A-F])/)?.[1] || '';
+                const p = r.parsed || {};
+                const scoreHtml =
+                    p.matchScore != null
+                        ? `<span class="text-[10px] font-bold" style="color:var(--color-primary);">⚡${p.matchScore}%</span>`
+                        : '';
+                const gradeHtml = p.grade
+                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded" style="background:var(--gradient-purple-soft);color:var(--color-primary);">${escapeHtml(p.grade)}</span>`
+                    : '';
+                const jdWarn = r.jdFailed
+                    ? `<span class="text-[9px] px-1 py-0.5 rounded" style="background:var(--color-bg-subtle);color:var(--text-muted);" title="未能抓取到该岗位 JD，仅按岗位名称/薪资做了保守评估">无JD</span>`
+                    : '';
+                const introBtn = p.intro
+                    ? `<button type="button" class="batch-copy-intro text-[10px] font-medium" data-idx="${idx}" style="color:var(--color-primary);">复制自荐语</button>`
+                    : '';
+                const gapsHtml = p.gaps
+                    ? `<div class="text-[10px] mt-1" style="color:var(--text-muted);">差距：${escapeHtml(p.gaps)}</div>`
+                    : '';
                 return `<div class="card p-2.5">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-medium truncate" style="color:var(--text-primary);">${escapeHtml(r.job.title)}</span>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        ${matchScore ? `<span class="text-[10px] font-bold" style="color:var(--color-primary);">⚡${matchScore}%</span>` : ''}
-                        ${grade ? `<span class="text-[10px] px-1.5 py-0.5 rounded" style="background:var(--gradient-purple-soft);color:var(--color-primary);">${grade}</span>` : ''}
-                    </div>
+                    <span class="text-xs font-medium truncate" style="color:var(--text-primary);" title="${title}">${title}</span>
+                    <div class="flex items-center gap-1.5 shrink-0">${scoreHtml}${gradeHtml}${jdWarn}</div>
                 </div>
-                <div class="text-[10px] mt-0.5 truncate" style="color:var(--text-muted);">${escapeHtml(r.job.company || '')}${r.job.salary ? ' · ' + escapeHtml(r.job.salary) : ''}</div>
+                <div class="text-[10px] mt-0.5 truncate" style="color:var(--text-muted);">${meta}</div>
+                ${p.intro ? `<div class="text-[11px] mt-1.5 leading-snug" style="color:var(--text-secondary);">${escapeHtml(p.intro.slice(0, 120))}${p.intro.length > 120 ? '…' : ''}</div>` : ''}
+                ${gapsHtml}
+                <div class="flex items-center justify-end mt-1.5">${introBtn}</div>
             </div>`;
             } else {
                 return `<div class="card p-2.5" style="border-color:var(--error-color);">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-medium truncate" style="color:var(--text-primary);">${escapeHtml(r.job.title)}</span>
+                    <span class="text-xs font-medium truncate" style="color:var(--text-primary);">${title}</span>
                     <span class="text-[10px]" style="color:var(--error-color);">❌ 失败</span>
                 </div>
                 <div class="text-[10px] mt-0.5" style="color:var(--text-muted);">${escapeHtml(r.error || '')}</div>
@@ -4537,30 +5347,27 @@ function renderBatchResults() {
         .join('');
 }
 
-/**
- * V1.3 P0-2: 构建批量分析 prompt
- */
-function buildBatchAnalysisPrompt(job, jdText) {
-    const resumeSummary = dom.resumeSummary?.textContent || '';
-    const parts = [
-        '请分析以下岗位与我的匹配度，并生成自荐语。',
-        '',
-        `岗位：${job.title}`,
-        `公司：${job.company || '未知'}`,
-        `薪资：${job.salary || '未知'}`,
-    ];
-    if (jdText) {
-        parts.push('', '岗位描述：', jdText.slice(0, 2000));
-    }
-    if (resumeSummary) {
-        parts.push('', '我的简历摘要：', resumeSummary.slice(0, 1000));
-    }
-    parts.push('', '请输出：1.匹配度(0-100) 2.评级(A-F) 3.自荐语(150字内) 4.技能差距');
-    return parts.join('\n');
+// 事件委托：复制单条自荐语
+if (batchDom.resultItems) {
+    batchDom.resultItems.addEventListener('click', (e) => {
+        const btn = e.target.closest('.batch-copy-intro');
+        if (!btn) return;
+        const r = batchState.results[parseInt(btn.dataset.idx, 10)];
+        if (!r?.parsed?.intro) return;
+        navigator.clipboard
+            .writeText(r.parsed.intro)
+            .then(() => {
+                showToast('自荐语已复制，去 Boss 聊天框粘贴即可');
+                btn.textContent = '已复制 ✓';
+                setTimeout(() => (btn.textContent = '复制自荐语'), 1500);
+            })
+            .catch(() => showToast('复制失败，请手动选择复制', 'error'));
+    });
 }
 
 /**
- * V1.3 P0-2: 批量分析复用现有 getUserConfig() 和 callAiApi()
+ * V1.3.1: buildBatchAnalysisPrompt / parseBatchAiResult 已迁移到 src/core/batch-analysis.js
+ * （可单元测试的纯逻辑；sidepanel.js 顶部 import 使用）
  */
 
 // 导出批量结果 CSV
@@ -4579,23 +5386,21 @@ if (batchDom.btnExportBatch) {
             '评级',
             '状态',
             '自荐语',
+            '技能差距',
             '错误信息',
         ];
         const rows = batchState.results.map((r) => {
             if (r.ok) {
-                const text = r.result || '';
-                const matchScore = text.match(/匹配度[：:]\s*(\d+)/)?.[1] || '';
-                const grade = text.match(/评级[：:]\s*([A-F])/)?.[1] || '';
-                const introMatch = text.match(/自荐语[：:]\s*([\s\S]+?)(?=\n\d\.|\n技能差距|$)/);
-                const intro = introMatch ? introMatch[1].trim() : '';
+                const p = r.parsed || {};
                 return [
                     csvEscape(r.job.title),
                     csvEscape(r.job.company || ''),
                     csvEscape(r.job.salary || ''),
-                    matchScore ? matchScore + '%' : '',
-                    grade,
+                    p.matchScore != null ? p.matchScore + '%' : '',
+                    p.grade || '',
                     '成功',
-                    csvEscape(intro),
+                    csvEscape(p.intro || ''),
+                    csvEscape(p.gaps || ''),
                     '',
                 ].join(',');
             } else {
@@ -4606,6 +5411,7 @@ if (batchDom.btnExportBatch) {
                     '',
                     '',
                     '失败',
+                    '',
                     '',
                     csvEscape(r.error || ''),
                 ].join(',');
@@ -4629,6 +5435,704 @@ if (batchDom.btnExportBatch) {
 }
 
 // ============================================================
+//  V1.3 P2-MCP：公司研究
+// ============================================================
+
+const researchState = {
+    keywords: getDefaultKeywords(),
+    selectedKeyword: null,
+    lastCompany: '',
+    lastKeyword: null,
+    lastNotes: [],
+    lastDetails: [],
+    lastResultMarkdown: '',
+    isLoading: false,
+};
+
+function renderCompanyResearchKeywordChips() {
+    if (!dom.researchKeywordChips) return;
+    dom.researchKeywordChips.innerHTML = researchState.keywords
+        .map((k) => {
+            const active = researchState.selectedKeyword?.id === k.id;
+            return `
+                <button
+                    type="button"
+                    class="research-chip ${active ? 'active' : ''}"
+                    data-keyword-id="${k.id}"
+                    aria-pressed="${active ? 'true' : 'false'}"
+                >${k.label}</button>
+            `;
+        })
+        .join('');
+}
+
+async function renderCompanyResearch() {
+    if (!dom.researchCompany) return;
+
+    // 首次渲染时默认选中第一个关键词
+    if (!researchState.selectedKeyword && researchState.keywords.length) {
+        researchState.selectedKeyword = researchState.keywords[0];
+    }
+    renderCompanyResearchKeywordChips();
+
+    // 如果当前岗位有公司名，自动填充
+    const currentCompany = state.jobCompany || '';
+    if (currentCompany && !dom.researchCompany.value) {
+        dom.researchCompany.value = currentCompany;
+    }
+
+    // 检查 MCP 是否可连接
+    try {
+        const config = await getXhsMcpConfig();
+        if (!config.enabled) {
+            showResearchSetupBanner(true, '小红书 MCP 已禁用，可在设置中开启。');
+            return;
+        }
+        await checkXhsAuth();
+        showResearchSetupBanner(false);
+    } catch (e) {
+        showResearchSetupBanner(true, getResearchErrorText(e));
+    }
+}
+
+function showResearchSetupBanner(show, message) {
+    if (!dom.researchSetupBanner) return;
+    dom.researchSetupBanner.classList.toggle('hidden', !show);
+    const textEl = dom.researchSetupBanner.querySelector('p.text-\\[11px\\]');
+    if (textEl && message) {
+        textEl.textContent = message;
+    }
+}
+
+function getResearchErrorText(err) {
+    const code = err?.code || err?.details?.code;
+    if (code === MCP_ERROR_CODES.CONNECTION_FAILED || code === MCP_ERROR_CODES.TIMEOUT) {
+        return '无法连接到本地 MCP Server，请确认已启动服务（默认 http://localhost:18060/mcp）。';
+    }
+    if (code === MCP_ERROR_CODES.AUTH_REQUIRED) {
+        return '小红书账号未登录，请先运行登录工具并扫码。';
+    }
+    return err?.message || '小红书 MCP 连接异常，请检查配置。';
+}
+
+function setResearchLoading(loading, text = '') {
+    researchState.isLoading = loading;
+    if (!dom.researchLoading) return;
+    dom.researchLoading.classList.toggle('hidden', !loading);
+    if (loading && text && dom.researchLoadingText) {
+        dom.researchLoadingText.textContent = text;
+    }
+    if (dom.btnResearchStart) {
+        setButtonState(dom.btnResearchStart, loading ? 'loading' : 'idle', '开始研究');
+    }
+}
+
+function showResearchResult(markdown, notes) {
+    if (dom.researchResult) dom.researchResult.classList.remove('hidden');
+    if (dom.researchEmpty) dom.researchEmpty.classList.add('hidden');
+    if (dom.researchResultBody) {
+        dom.researchResultBody.innerHTML = parseMarkdownToHtml(markdown);
+    }
+    if (dom.researchSources) {
+        dom.researchSources.innerHTML = notes
+            .map(
+                (n, idx) => `
+                <div class="research-source-item">
+                    <span class="research-source-index">${idx + 1}</span>
+                    <div class="flex-1 min-w-0">
+                        <p class="research-source-title" title="${escapeHtml(n.title || '')}">${escapeHtml(
+                            n.title || '无标题'
+                        )}</p>
+                        <p class="research-source-meta">${escapeHtml(n.author || '未知作者')} · ${n.likes || 0} 赞</p>
+                    </div>
+                </div>
+            `
+            )
+            .join('');
+    }
+}
+
+async function startCompanyResearch() {
+    if (researchState.isLoading) return;
+
+    const company = (dom.researchCompany?.value || '').trim();
+    if (!company) {
+        notify.toast('请输入公司名称', 'warning');
+        dom.researchCompany?.focus();
+        return;
+    }
+
+    const keyword = researchState.selectedKeyword;
+    if (!keyword) {
+        notify.toast('请选择关注方向', 'warning');
+        return;
+    }
+
+    researchState.lastCompany = company;
+    researchState.lastKeyword = keyword;
+
+    setResearchLoading(true, '正在连接小红书 MCP...');
+    if (dom.researchResult) dom.researchResult.classList.add('hidden');
+    if (dom.researchEmpty) dom.researchEmpty.classList.add('hidden');
+
+    try {
+        const config = await getXhsMcpConfig();
+        if (!config.enabled) {
+            throw Object.assign(new Error('小红书 MCP 未启用'), { code: 'DISABLED' });
+        }
+
+        setResearchLoading(true, '正在搜索小红书笔记...');
+        const searchKeyword = buildSearchKeyword(company, keyword);
+        const rawNotes = await searchXhsFeeds(searchKeyword, config.searchCount || 10);
+        const notes = deduplicateNotes(rawNotes).slice(0, config.detailCount || 5);
+
+        if (!notes.length) {
+            setResearchLoading(false);
+            if (dom.researchEmpty) {
+                dom.researchEmpty.classList.remove('hidden');
+                dom.researchEmpty.innerHTML = `
+                    <p class="text-xs" style="color: var(--color-text-muted)">
+                        未找到「${escapeHtml(company)} ${escapeHtml(keyword.label)}」相关笔记，<br/>
+                        建议换个关键词或确认公司名。
+                    </p>`;
+            }
+            return;
+        }
+
+        setResearchLoading(true, `已找到 ${notes.length} 条相关笔记，正在获取详情...`);
+        const detailPromises = notes.map((n, idx) =>
+            getXhsFeedDetail(n.id, n.xsecToken)
+                .then((d) => {
+                    if (dom.researchLoadingSource) {
+                        dom.researchLoadingSource.textContent = `已获取 ${idx + 1}/${notes.length} 条详情`;
+                    }
+                    return d;
+                })
+                .catch((e) => {
+                    console.warn(`[company-research] 详情失败: ${n.id}`, e);
+                    return null;
+                })
+        );
+        const details = (await Promise.all(detailPromises)).filter(Boolean);
+
+        setResearchLoading(true, '正在生成研究结论...');
+        const prompt = await buildCompanyResearchPrompt(company, keyword, notes, details);
+        const userConfig = await getUserConfig();
+        const markdown = await callAiApi(userConfig, prompt);
+
+        researchState.lastNotes = notes;
+        researchState.lastDetails = details;
+        researchState.lastResultMarkdown = markdown;
+
+        setResearchLoading(false);
+        showResearchResult(markdown, notes);
+
+        // 保存一次搜索记录到 local（下次打开可恢复）
+        saveResearchSnapshot({ company, keyword, markdown, notes, ts: Date.now() });
+    } catch (err) {
+        setResearchLoading(false);
+        console.error('[company-research] 研究失败', err);
+        const text = getResearchErrorText(err);
+        if (dom.researchEmpty) {
+            dom.researchEmpty.classList.remove('hidden');
+            dom.researchEmpty.innerHTML = `<p class="text-xs" style="color: var(--color-error)">${escapeHtml(
+                text
+            )}</p>`;
+        }
+        notify.toast(text, 'error');
+    }
+}
+
+async function saveResearchSnapshot(snapshot) {
+    try {
+        await chrome.storage.local.set({ xhsResearchLastSnapshot: snapshot });
+    } catch (e) {
+        console.warn('[company-research] 保存快照失败', e);
+    }
+}
+
+async function loadResearchSnapshot() {
+    try {
+        const { xhsResearchLastSnapshot } =
+            await chrome.storage.local.get('xhsResearchLastSnapshot');
+        if (xhsResearchLastSnapshot && xhsResearchLastSnapshot.markdown) {
+            researchState.lastCompany = xhsResearchLastSnapshot.company || '';
+            researchState.lastKeyword = xhsResearchLastSnapshot.keyword || null;
+            researchState.lastNotes = xhsResearchLastSnapshot.notes || [];
+            researchState.lastResultMarkdown = xhsResearchLastSnapshot.markdown;
+            if (dom.researchCompany) dom.researchCompany.value = researchState.lastCompany;
+            if (researchState.lastKeyword)
+                researchState.selectedKeyword = researchState.lastKeyword;
+            renderCompanyResearchKeywordChips();
+            showResearchResult(researchState.lastResultMarkdown, researchState.lastNotes);
+        }
+    } catch (e) {
+        console.warn('[company-research] 加载快照失败', e);
+    }
+}
+
+// 事件绑定：关键词 chip
+if (dom.researchKeywordChips) {
+    dom.researchKeywordChips.addEventListener('click', (e) => {
+        const chip = e.target.closest('.research-chip');
+        if (!chip) return;
+        const id = chip.dataset.keywordId;
+        const kw = researchState.keywords.find((k) => k.id === id);
+        if (kw) {
+            researchState.selectedKeyword = kw;
+            renderCompanyResearchKeywordChips();
+        }
+    });
+}
+
+// 事件绑定：开始研究
+if (dom.btnResearchStart) {
+    dom.btnResearchStart.addEventListener('click', startCompanyResearch);
+}
+
+// 事件绑定：使用当前岗位公司名
+if (dom.btnResearchUseCurrent) {
+    dom.btnResearchUseCurrent.addEventListener('click', () => {
+        const company = state.jobCompany || '';
+        if (company && dom.researchCompany) {
+            dom.researchCompany.value = company;
+            notify.toast('已填入当前岗位公司名');
+        } else {
+            notify.toast('未获取到当前岗位公司名，请先打开岗位详情页', 'warning');
+        }
+    });
+}
+
+// 事件绑定：打开设置
+if (dom.btnResearchSetup) {
+    dom.btnResearchSetup.addEventListener('click', () => {
+        chrome.runtime.openOptionsPage?.() || window.open(chrome.runtime.getURL('options.html'));
+    });
+}
+
+// 事件绑定：复制结论
+if (dom.btnResearchCopy) {
+    dom.btnResearchCopy.addEventListener('click', async () => {
+        if (!researchState.lastResultMarkdown) return;
+        try {
+            await navigator.clipboard.writeText(researchState.lastResultMarkdown);
+            notify.toast('研究结论已复制');
+        } catch (e) {
+            console.warn('[company-research] 复制失败', e);
+            notify.toast('复制失败，请手动选择复制', 'error');
+        }
+    });
+}
+
+// 事件绑定：重新生成（不重新抓取，只用已有笔记）
+if (dom.btnResearchRegenerate) {
+    dom.btnResearchRegenerate.addEventListener('click', async () => {
+        if (!researchState.lastNotes.length || !researchState.lastCompany) {
+            notify.toast('没有可重新生成的结果，请先完成一次研究', 'warning');
+            return;
+        }
+        setResearchLoading(true, '正在重新生成研究结论...');
+        try {
+            const prompt = await buildCompanyResearchPrompt(
+                researchState.lastCompany,
+                researchState.lastKeyword,
+                researchState.lastNotes,
+                researchState.lastDetails
+            );
+            const userConfig = await getUserConfig();
+            const markdown = await callAiApi(userConfig, prompt);
+            researchState.lastResultMarkdown = markdown;
+            showResearchResult(markdown, researchState.lastNotes);
+            notify.toast('已重新生成');
+        } catch (err) {
+            notify.toast('重新生成失败：' + (err?.message || '未知错误'), 'error');
+        } finally {
+            setResearchLoading(false);
+        }
+    });
+}
+
+// 初始化：尝试加载上次结果
+loadResearchSnapshot();
+
+// ============================================================
+//  V2.0：沟通助手（聊天页 AI 回复候选，只填入不发送）
+// ============================================================
+
+const chatState = {
+    onChatPage: false,
+    jobTitle: '',
+    company: '',
+    messages: [], // [{role, text}]
+    replies: [], // [{tone, text}]
+    isLoading: false,
+};
+
+function isChatPageUrl(url) {
+    if (!url || typeof url !== 'string') return false;
+    return /\/web\/geek\/chat/.test(url);
+}
+
+/** 沟通 Tab onEnter：检测页面 → 空态 / 工作区（自动读取对话） */
+async function renderChatAssistant() {
+    // 打开沟通 Tab 即清除扩展图标角标
+    try {
+        chrome.runtime.sendMessage({ action: 'clearChatBadge' })?.catch?.(() => {});
+    } catch (e) {
+        /* ignore */
+    }
+
+    let onChat = false;
+    try {
+        const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+        onChat = isChatPageUrl(tabs?.[0]?.url);
+    } catch (e) {
+        console.warn('[chat] 检测页面失败', e);
+    }
+
+    chatState.onChatPage = onChat;
+    if (dom.chatGuide) dom.chatGuide.classList.toggle('hidden', onChat);
+    if (dom.chatWorkspace) dom.chatWorkspace.classList.toggle('hidden', !onChat);
+
+    if (onChat && chatState.messages.length === 0) {
+        handleChatRead(true); // 自动读取，让用户少点一次
+    }
+}
+
+function renderChatJobCard() {
+    if (dom.chatJobTitle) {
+        dom.chatJobTitle.textContent = chatState.jobTitle || '（未识别到岗位信息）';
+    }
+    if (dom.chatJobMeta) {
+        const hrCount = chatState.messages.filter((m) => m.role === 'hr').length;
+        dom.chatJobMeta.textContent = [
+            chatState.company,
+            `${chatState.messages.length} 条消息（HR ${hrCount} 条）`,
+        ]
+            .filter(Boolean)
+            .join(' · ');
+    }
+}
+
+function renderChatMessages() {
+    if (!dom.chatMessageList) return;
+    if (!chatState.messages.length) {
+        dom.chatMessageList.innerHTML =
+            '<p class="text-[11px]" style="color: var(--text-muted)">尚未读取对话</p>';
+        return;
+    }
+    const roleLabel = { me: '我', hr: 'HR', unknown: '?' };
+    dom.chatMessageList.innerHTML = chatState.messages
+        .map(
+            (m) => `
+            <div class="chat-msg">
+                <span class="chat-msg-role ${m.role}">${roleLabel[m.role] || '?'}</span>
+                <span class="chat-msg-text" title="${escapeHtml(m.text)}">${escapeHtml(
+                    m.text.length > 120 ? m.text.slice(0, 120) + '…' : m.text
+                )}</span>
+            </div>
+        `
+        )
+        .join('');
+    // 滚到底部（最新消息在下面）
+    if (dom.chatMessages) dom.chatMessages.scrollTop = dom.chatMessages.scrollHeight;
+}
+
+function renderChatReplies() {
+    if (!dom.chatReplies) return;
+    if (!chatState.replies.length) {
+        dom.chatReplies.innerHTML = '';
+        return;
+    }
+    dom.chatReplies.innerHTML = chatState.replies
+        .map(
+            (r, i) => `
+            <div class="chat-reply-card">
+                <span class="chat-reply-tone">${escapeHtml(r.tone)}</span>
+                <p class="chat-reply-text">${escapeHtml(r.text)}</p>
+                <div class="chat-reply-actions">
+                    <button type="button" class="btn-secondary text-[11px] py-1 px-2.5" data-chat-copy="${i}">
+                        复制
+                    </button>
+                    <button type="button" class="chat-reply-fill-btn" data-chat-fill="${i}">
+                        填入聊天框
+                    </button>
+                </div>
+            </div>
+        `
+        )
+        .join('');
+}
+
+/** 读取对话（auto=true 时静默失败，不打扰用户） */
+async function handleChatRead(auto = false) {
+    if (dom.btnChatRead) {
+        setButtonState(dom.btnChatRead, 'loading');
+        dom.btnChatRead.disabled = true;
+    }
+    try {
+        const res = await new Promise((resolve) => {
+            chrome.runtime.sendMessage({ action: 'fetchChatContext' }, (r) => {
+                if (chrome.runtime.lastError) {
+                    resolve({ ok: false, error: chrome.runtime.lastError.message });
+                } else {
+                    resolve(r || { ok: false, error: '无响应' });
+                }
+            });
+        });
+
+        if (!res?.ok) {
+            if (!auto) {
+                showToast(res?.error || '读取对话失败', 'error');
+                notify.banner({
+                    type: 'error',
+                    title: '读取对话失败',
+                    text: res?.suggestion || '请确认已打开 Boss 聊天窗口，然后重试。',
+                    action: { label: '重试', onClick: () => handleChatRead(false) },
+                });
+            }
+            return;
+        }
+
+        const messages = normalizeChatMessages(res.messages || [], 20);
+        if (!messages.length) {
+            if (!auto) showToast('未抓到消息内容，聊天窗口可能还没加载完', 'warning');
+            return;
+        }
+
+        chatState.messages = messages;
+        chatState.jobTitle = res.jobTitle || '';
+        chatState.company = res.company || '';
+        renderChatJobCard();
+        renderChatMessages();
+        if (dom.btnChatGenerate) dom.btnChatGenerate.disabled = false;
+        if (!auto) showToast(`已读取 ${messages.length} 条消息`);
+    } finally {
+        if (dom.btnChatRead) {
+            setButtonState(dom.btnChatRead, 'idle');
+            dom.btnChatRead.disabled = false;
+        }
+    }
+}
+
+/** 生成 3 条候选回复 */
+async function handleChatGenerate() {
+    if (chatState.isLoading || !chatState.messages.length) return;
+
+    const config = await getUserConfig();
+    if (!config.apiKey) {
+        notify.banner({
+            type: 'warning',
+            title: '请先配置 API Key',
+            text: '生成回复需要 AI 服务，请到设置页完成配置。',
+            action: { label: '去设置', onClick: openOptions },
+        });
+        return;
+    }
+
+    chatState.isLoading = true;
+    setButtonState(dom.btnChatGenerate, 'loading', '生成中...');
+    if (dom.chatReplies) dom.chatReplies.innerHTML = '';
+
+    try {
+        // 关联历史分析记录：同公司或同岗位的记录优先，把 JD + 分析摘要注入 prompt
+        let jdText = '';
+        let analysisSummary = '';
+        try {
+            const history = await getAllChatHistory();
+            const rec = history.find((h) => {
+                const t = h.jobTitle || '';
+                const c = h.companyName || '';
+                return (
+                    (chatState.jobTitle && t && t.includes(chatState.jobTitle.slice(0, 8))) ||
+                    (chatState.company && c && c.includes(chatState.company.slice(0, 6)))
+                );
+            });
+            if (rec) {
+                jdText = rec.jdText || '';
+                if (rec.matchScore) analysisSummary += `匹配度 ${rec.matchScore}%；`;
+                if (rec.analysis?.gaps?.length)
+                    analysisSummary += `技能差距：${rec.analysis.gaps.join('、')}`;
+            }
+        } catch (e) {
+            console.warn('[chat] 关联分析记录失败（不影响生成）', e);
+        }
+
+        const resumeText = config.resume || '';
+        const prompt = buildChatReplyPrompt({
+            messages: chatState.messages,
+            jobTitle: chatState.jobTitle,
+            company: chatState.company,
+            jdText,
+            resumeText,
+            analysisSummary,
+        });
+        const aiText = await callAiApi(config, prompt);
+        const replies = parseChatReplies(aiText);
+        if (!replies.length) throw new Error('AI 未返回可解析的回复');
+
+        chatState.replies = replies;
+        renderChatReplies();
+        showToast(`已生成 ${replies.length} 条候选回复`);
+    } catch (err) {
+        console.error('[chat] 生成回复失败', err);
+        showToast(`生成失败：${err?.message || '未知错误'}`, 'error', { duration: 4000 });
+        if (err?.code === 'PERMISSION_REQUIRED') {
+            notify.banner({
+                type: 'error',
+                title: 'API 域名未授权',
+                text: '请到「设置」页重新点一次「保存 API」并在弹窗中允许访问。',
+                action: { label: '打开设置', onClick: openOptions },
+            });
+        }
+    } finally {
+        chatState.isLoading = false;
+        setButtonState(dom.btnChatGenerate, 'idle', '重新生成');
+    }
+}
+
+/** 把候选回复填入 Boss 聊天输入框（绝不发送） */
+async function fillChatReply(index) {
+    const r = chatState.replies[index];
+    if (!r) return;
+    try {
+        const res = await new Promise((resolve) => {
+            chrome.runtime.sendMessage({ action: 'insertText', text: r.text }, (resp) => {
+                if (chrome.runtime.lastError) {
+                    resolve({ ok: false, error: chrome.runtime.lastError.message });
+                } else {
+                    resolve(resp || { ok: false, error: '无响应' });
+                }
+            });
+        });
+        if (res?.ok) {
+            showToast('已填入聊天框，请检查后自己点发送 ✓');
+            // 标记已填入
+            document
+                .querySelectorAll(`[data-chat-fill="${index}"]`)
+                .forEach((btn) => (btn.textContent = '已填入 ✓'));
+        } else {
+            showToast(res?.error || '填入失败，请手动复制', 'error');
+        }
+    } catch (e) {
+        showToast('填入失败，请手动复制', 'error');
+    }
+}
+
+// 事件绑定：沟通助手
+if (dom.btnChatRead) {
+    dom.btnChatRead.addEventListener('click', () => handleChatRead(false));
+}
+if (dom.btnChatGenerate) {
+    dom.btnChatGenerate.addEventListener('click', handleChatGenerate);
+}
+if (dom.chatReplies) {
+    dom.chatReplies.addEventListener('click', (e) => {
+        const fillBtn = e.target.closest('[data-chat-fill]');
+        if (fillBtn) {
+            fillChatReply(parseInt(fillBtn.dataset.chatFill, 10));
+            return;
+        }
+        const copyBtn = e.target.closest('[data-chat-copy]');
+        if (copyBtn) {
+            const r = chatState.replies[parseInt(copyBtn.dataset.chatCopy, 10)];
+            if (r) {
+                navigator.clipboard
+                    .writeText(r.text)
+                    .then(() => {
+                        showToast('已复制');
+                        copyBtn.textContent = '已复制 ✓';
+                        setTimeout(() => (copyBtn.textContent = '复制'), 1500);
+                    })
+                    .catch(() => showToast('复制失败', 'error'));
+            }
+        }
+    });
+}
+
+// ============================================================
+//  V2.0：面试准备卡（诊断中心）
+// ============================================================
+
+async function handleInterviewPrep() {
+    if (!state.jdText || !state.jobTitle) {
+        showToast('请先在「岗位分析」完成一次分析，再生成面试题', 'warning');
+        return;
+    }
+    const config = await getUserConfig();
+    if (!config.apiKey) {
+        notify.banner({
+            type: 'warning',
+            title: '请先配置 API Key',
+            text: '生成面试准备需要 AI 服务。',
+            action: { label: '去设置', onClick: openOptions },
+        });
+        return;
+    }
+
+    setButtonState(dom.btnInterviewPrep, 'loading', '生成中...');
+    try {
+        const prompt = buildInterviewPrepPrompt({
+            jobTitle: state.jobTitle,
+            company: state.jobCompany,
+            jdText: state.jdText,
+            resumeText: config.resume || '',
+        });
+        const aiText = await callAiApi(config, prompt);
+        const items = parseInterviewPrep(aiText);
+        if (!items.length) throw new Error('AI 输出格式无法解析');
+        renderInterviewPrep(items);
+
+        // 持久化到当前记录（存在才写）
+        if (state.currentJobInfo?.id) {
+            try {
+                const history = await getAllChatHistory();
+                const rec = history.find((h) => h.id === state.currentJobInfo.id);
+                if (rec) {
+                    rec.analysis = rec.analysis || {};
+                    rec.analysis.interviewPrepDetail = items;
+                    rec.updatedAt = Date.now();
+                    await saveChatHistory(history);
+                }
+            } catch (e) {
+                console.warn('[interview-prep] 持久化失败（不影响展示）', e);
+            }
+        }
+        showToast(`已生成 ${items.length} 个面试题`);
+    } catch (err) {
+        console.error('[interview-prep] 生成失败', err);
+        showToast(`生成失败：${err?.message || '未知错误'}`, 'error', { duration: 4000 });
+    } finally {
+        setButtonState(dom.btnInterviewPrep, 'idle', '重新生成');
+    }
+}
+
+function renderInterviewPrep(items) {
+    if (!dom.interviewPrepResult) return;
+    dom.interviewPrepResult.innerHTML = items
+        .map(
+            (it, idx) => `
+            <div class="interview-prep-item">
+                <p class="interview-prep-q">${idx + 1}. ${escapeHtml(it.question)}</p>
+                ${
+                    it.points.length
+                        ? `<ul class="interview-prep-points">${it.points
+                              .map((p) => `<li>${escapeHtml(p)}</li>`)
+                              .join('')}</ul>`
+                        : ''
+                }
+            </div>
+        `
+        )
+        .join('');
+}
+
+// 事件绑定：面试准备
+if (dom.btnInterviewPrep) {
+    dom.btnInterviewPrep.addEventListener('click', handleInterviewPrep);
+}
+
+// ============================================================
 //  初始化
 // ============================================================
 
@@ -4641,7 +6145,18 @@ async function init() {
     };
 
     await checkCurrentPage();
-    switchTab('analysis'); // V1.3 P0-1：旧 'match' → 新 'analysis'
+    // V2.0：在聊天页打开侧边栏 → 自动切到沟通助手（context-aware）
+    try {
+        const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+        if (isChatPageUrl(tabs?.[0]?.url)) {
+            switchTab('chat');
+        } else {
+            switchTab('analysis'); // V1.3 P0-1：旧 'match' → 新 'analysis'
+        }
+    } catch (e) {
+        console.warn('[init] 页面检测失败，回退默认 Tab', e);
+        switchTab('analysis');
+    }
     // 异步预热 promptUI（不阻塞 UI）
     initPromptUI().catch((e) => console.warn('[init] promptUI 预热失败', e));
 

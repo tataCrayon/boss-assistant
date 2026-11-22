@@ -305,7 +305,7 @@ function fetchJobList() {
                 url: jobUrl,
             };
         })
-        .filter((j) => j.title && j.title !== `岗位 0`); // 过滤空标题
+        .filter((j) => j.title && !/^岗位 \d+$/.test(j.title)); // 过滤空标题/占位标题（广告位等垃圾卡片）
 
     return {
         ok: true,
@@ -1006,25 +1006,66 @@ function fetchSalary() {
 
 /**
  * 抓取公司名称
+ *
+ * Boss 直聘 DOM 结构：
+ *   - 详情页：.job-detail .company-info .name / .company-name
+ *   - 列表页详情面板：同上
+ *   - 列表页 list card：.job-card-wrapper .company-name
+ *
+ * V1.3 P0-3 优化：
+ *   - 精确选择器优先（避免命中其他 .name 元素）
+ *   - 增加黑名单过滤（岗位/薪资/招聘等关键词）
+ *   - 长度校验（2-30 字，避免抓到过长文本）
+ *   - 去除尾部"招聘"等后缀
  */
 function fetchCompanyName() {
     const selectors = [
-        '[class*="company"] [class*="name"]',
+        // 精确选择器优先（详情面板内）
+        '.job-detail .company-info .name',
+        '.job-primary .company-info .name',
+        '.job-detail .company-name',
+        '.job-primary .company-name',
+        '.position-detail .company-name',
+        '[class*="job-detail"] .company-name',
+        '[class*="job-primary"] .company-name',
+        // 列表 card
+        '.job-card-wrapper .company-name',
+        '.job-card .company-name',
+        '[class*="job-card"] .company-name',
+        // 兜底（宽匹配，但加严格校验）
         '.company-info .name',
-        '.job-company .name',
         '.company-name',
-        '[class*="company"] .name',
+        '[class*="company"] [class*="name"]',
         '.info-company a',
         '.job-primary .name',
     ];
+
+    // 黑名单关键词（命中则跳过）
+    const blacklist = /岗位|薪资|招聘|要求|职责|福利|待遇|经验|学历|本科|大专|硕士|不限|K$|k$|薪/;
+
     for (const selector of selectors) {
         const elements = document.querySelectorAll(selector);
         for (const element of elements) {
-            const text = element.textContent.trim();
-            if (text && text.length > 2 && text.length < 50) {
-                if (!text.includes('岗位') && !text.includes('薪资') && !text.includes('招聘')) {
-                    return text;
-                }
+            const text = (element.textContent || '').trim();
+            if (!text) continue;
+
+            // 长度校验：2-30 字（公司名通常在这个范围）
+            if (text.length < 2 || text.length > 30) continue;
+
+            // 黑名单过滤
+            if (blacklist.test(text)) continue;
+
+            // 去除常见后缀中的"招聘"等
+            const cleaned = text
+                .replace(/(招聘|有限公司|有限责任公司|股份有限公司|集团)$/i, (match) => {
+                    // 保留"有限公司"等合法后缀，只去除"招聘"
+                    if (match === '招聘') return '';
+                    return match;
+                })
+                .trim();
+
+            if (cleaned.length >= 2 && cleaned.length <= 30) {
+                return cleaned;
             }
         }
     }
@@ -1041,6 +1082,207 @@ function extractJobId() {
     if (m && m[1]) return m[1];
     m = url.match(/position[_/]([a-zA-Z0-9]+)/);
     if (m && m[1]) return m[1];
+    return '';
+}
+
+/**
+ * 抓取岗位所在城市
+ *
+ * Boss 直聘 DOM 结构：
+ *   - 详情页：.job-detail .job-area / .job-primary .job-area / [class*="job-area"]
+ *   - 列表页详情面板：同上
+ *   - 列表页 list card：.job-card-wrapper .job-area
+ *
+ * 城市文本格式（多种）：
+ *   - "北京·朝阳区" → 北京
+ *   - "北京" → 北京
+ *   - "北京·3-5年·本科" → 北京（需过滤经验/学历）
+ *   - "北京 经验3-5年 学历本科" → 北京（空格分隔）
+ *
+ * V1.3 P0-3 优化：
+ *   - 增加中国主要城市白名单，提高准确率
+ *   - 更智能的文本分割（先按 · 分割，再过滤）
+ */
+function fetchCity() {
+    const selectors = [
+        // 详情面板内的 job-area
+        '.job-detail .job-area',
+        '.job-primary .job-area',
+        '.position-detail .job-area',
+        '[class*="job-detail"] .job-area',
+        '[class*="job-primary"] .job-area',
+        // 列表 card 的 job-area
+        '.job-card-wrapper .job-area',
+        '.job-card .job-area',
+        // 兜底
+        '.job-area',
+        '[class*="job-area"]',
+    ];
+
+    // 中国主要城市白名单（含直辖市/省会/计划单市）
+    const cityWhitelist = new Set([
+        '北京',
+        '上海',
+        '广州',
+        '深圳',
+        '杭州',
+        '南京',
+        '苏州',
+        '成都',
+        '武汉',
+        '西安',
+        '重庆',
+        '天津',
+        '青岛',
+        '大连',
+        '宁波',
+        '厦门',
+        '福州',
+        '无锡',
+        '长沙',
+        '郑州',
+        '济南',
+        '合肥',
+        '南昌',
+        '昆明',
+        '贵阳',
+        '南宁',
+        '兰州',
+        '太原',
+        '石家庄',
+        '沈阳',
+        '长春',
+        '哈尔滨',
+        '海口',
+        '三亚',
+        '银川',
+        '西宁',
+        '乌鲁木齐',
+        '拉萨',
+        '呼和浩特',
+        '佛山',
+        '东莞',
+        '珠海',
+        '中山',
+        '惠州',
+        '汕头',
+        '湛江',
+        '肇庆',
+        '江门',
+        '茂名',
+        '温州',
+        '绍兴',
+        '嘉兴',
+        '台州',
+        '金华',
+        '烟台',
+        '潍坊',
+        '临沂',
+        '淄博',
+        '泰安',
+        '泉州',
+        '漳州',
+        '洛阳',
+        '开封',
+        '唐山',
+        '保定',
+        '邯郸',
+        '徐州',
+        '连云港',
+        '盐城',
+        '扬州',
+        '南通',
+        '镇江',
+        '泰州',
+        '淮安',
+        '宿迁',
+        '宜昌',
+        '襄阳',
+        '岳阳',
+        '衡阳',
+        '株洲',
+        '湘潭',
+        '九江',
+        '赣州',
+        '淄博',
+        '威海',
+        '日照',
+        '滨州',
+        '德州',
+        '聊城',
+    ]);
+
+    for (const selector of selectors) {
+        const elements = document.querySelectorAll(selector);
+        for (const element of elements) {
+            const text = (element.textContent || '').trim();
+            if (!text) continue;
+
+            // 策略 1：先按 "·" 分割，取第一段
+            const parts = text.split(/[·•]/);
+            const firstPart = parts[0].trim();
+
+            // 白名单优先匹配
+            if (firstPart && cityWhitelist.has(firstPart)) {
+                return firstPart;
+            }
+
+            // 策略 2：firstPart 再按空格分割，取第一个词
+            const words = firstPart.split(/\s+/);
+            const candidate = words[0].trim();
+
+            if (candidate && candidate.length >= 2 && candidate.length <= 10) {
+                // 白名单匹配
+                if (cityWhitelist.has(candidate)) {
+                    return candidate;
+                }
+                // 过滤掉明显不是城市的文本
+                if (!/经验|学历|本科|大专|硕士|不限|天|周|月|年|以上|以下/.test(candidate)) {
+                    // 额外校验：必须是中文字符
+                    if (/^[\u4e00-\u9fa5]{2,6}$/.test(candidate)) {
+                        return candidate;
+                    }
+                }
+            }
+
+            // 策略 3：整段文本中查找白名单城市
+            for (const city of cityWhitelist) {
+                if (text.includes(city)) {
+                    return city;
+                }
+            }
+        }
+    }
+
+    // 兜底：从面包屑导航提取城市
+    const breadcrumbSelectors = [
+        '.location-address a:first-child',
+        '.breadcrumb a:first-child',
+        '.crumb a:first-child',
+        '[class*="location"] a:first-child',
+        '.job-location',
+        '[class*="job-location"]',
+    ];
+    for (const selector of breadcrumbSelectors) {
+        const el = document.querySelector(selector);
+        if (el) {
+            const text = (el.textContent || '').trim();
+            if (text && text.length >= 2 && text.length <= 10) {
+                // 白名单匹配
+                if (cityWhitelist.has(text)) {
+                    return text;
+                }
+                // 中文校验
+                if (
+                    /^[\u4e00-\u9fa5]{2,6}$/.test(text) &&
+                    !/经验|学历|本科|大专|硕士|不限/.test(text)
+                ) {
+                    return text;
+                }
+            }
+        }
+    }
+
     return '';
 }
 
@@ -1089,6 +1331,7 @@ async function fetchJobFull() {
         title: fetchJobTitle(),
         salary: fetchSalary(),
         company: fetchCompanyName(),
+        city: fetchCity(),
         jobId: extractJobId(),
         requirements: fetchRequirements() || detail.text,
     };
@@ -1117,6 +1360,7 @@ async function fetchJobInfo() {
                 jobTitle: fallback.title,
                 salary: fallback.salary,
                 companyName: fallback.company,
+                city: fallback.city || fetchCity(),
                 companyId: '',
                 url: url,
                 _warning: panel.reason,
@@ -1128,6 +1372,7 @@ async function fetchJobInfo() {
     const title = fetchJobTitle();
     const salary = fetchSalary();
     const companyName = fetchCompanyName();
+    const city = fetchCity();
     return {
         ok: true,
         id: jobId || `temp_${Date.now()}`,
@@ -1135,6 +1380,7 @@ async function fetchJobInfo() {
         jobTitle: title,
         salary: salary,
         companyName: companyName,
+        city: city,
         companyId: '',
         url: url,
     };
@@ -1163,6 +1409,12 @@ function fetchListCardFallback() {
         '[class*="job-card"] [class*="company-name"]',
         '.company-name',
     ];
+    const citySelectors = [
+        '.job-card-wrapper .job-area',
+        '.job-card .job-area',
+        '[class*="job-card"] .job-area',
+        '.job-area',
+    ];
 
     function pickFirst(selectors) {
         for (const sel of selectors) {
@@ -1174,10 +1426,16 @@ function fetchListCardFallback() {
         }
         return '';
     }
+
+    // 城市文本格式 "北京·朝阳区" → 只取城市名
+    const rawCity = pickFirst(citySelectors);
+    const city = rawCity ? rawCity.split(/[·\s]/)[0].trim() : '';
+
     return {
         title: pickFirst(titleSelectors),
         salary: pickFirst(salarySelectors),
         company: pickFirst(companySelectors),
+        city: city,
     };
 }
 
@@ -1253,6 +1511,140 @@ function insertTextToChat(text) {
 }
 
 // ============================================================
+//  模块 C：聊天页对话抓取（V2.0 沟通助手）
+// ============================================================
+
+/**
+ * 判断当前是否在 Boss 聊天页
+ */
+function isChatPage() {
+    return /\/web\/geek\/chat/.test(window.location.href);
+}
+
+/**
+ * 从聊天页 DOM 抓取最近对话 + 顶部岗位信息。
+ *
+ * Boss 聊天 DOM 无稳定公开 class 名，采用三层策略：
+ *  1. 常见选择器族（message-item / msg-item / im-message 等）
+ *  2. 兜底：消息列表容器的直接子元素
+ *  3. 角色判定：className 含 me/mine/self/right → 我方；
+ *     含 friend/other/left → HR；再不行用 computed style float（我方消息靠右）
+ *
+ * 抓取失败时返回 ok:false + debug 提示（用户可在设置页 dump DOM 自诊断）。
+ */
+function fetchChatContext() {
+    const url = window.location.href;
+    if (!isChatPage()) {
+        return {
+            ok: false,
+            code: 'NOT_CHAT_PAGE',
+            error: '当前不在聊天页',
+            suggestion: '请先在 Boss直聘 打开一个与 HR 的聊天窗口。',
+        };
+    }
+
+    // ── 1. 找消息元素 ──
+    const msgSelectors = [
+        '.message-item',
+        '[class*="message-item"]',
+        '[class*="msg-item"]',
+        '[class*="im-message"]',
+        '[class*="msg-box"]',
+        '[class*="message-list"] > div',
+        '[class*="message-list"] > li',
+    ];
+
+    let msgEls = [];
+    let usedSelector = null;
+    for (const sel of msgSelectors) {
+        try {
+            const els = Array.from(document.querySelectorAll(sel));
+            if (els.length >= 2) {
+                msgEls = els;
+                usedSelector = sel;
+                break;
+            }
+        } catch (e) {
+            /* invalid selector 不会发生，防御性忽略 */
+        }
+    }
+
+    // ── 2. 角色判定工具 ──
+    function detectRole(el) {
+        const cls = String(el.className || '').toLowerCase();
+        if (/\b(me|mine|self|right|my)\b|me[-_]/.test(cls)) return 'me';
+        if (/friend|other|left|hr[-_]|recruiter/.test(cls)) return 'hr';
+        // computed float：我方消息一般靠右
+        try {
+            const float = getComputedStyle(el).cssFloat;
+            if (float === 'right') return 'me';
+            if (float === 'left') return 'hr';
+        } catch (e) {
+            /* ignore */
+        }
+        // 容器对齐：text-align 右侧一般为 我方
+        try {
+            const ta = getComputedStyle(el).textAlign;
+            if (ta === 'right') return 'me';
+        } catch (e) {
+            /* ignore */
+        }
+        return 'unknown';
+    }
+
+    const rawMessages = msgEls.map((el) => {
+        // 避免嵌套容器把子消息的文本重复统计：只取"最深的有文本的子块"
+        let textEl = el;
+        while (
+            textEl.children.length === 1 &&
+            textEl.children[0].children.length === 0 &&
+            (textEl.children[0].textContent || '').trim()
+        ) {
+            textEl = textEl.children[0];
+        }
+        return { role: detectRole(el), text: (textEl.textContent || '').trim() };
+    });
+
+    // ── 3. 顶部岗位信息（尽力而为，不阻塞）──
+    let jobTitle = '';
+    let company = '';
+    const jobInfoEl = document.querySelector(
+        '[class*="job-detail-box"], [class*="job-card"], [class*="position-box"], [class*="job-top"]'
+    );
+    if (jobInfoEl) {
+        const titleEl = jobInfoEl.querySelector(
+            '[class*="job-name"], [class*="jobName"], .job-title, h3, strong'
+        );
+        jobTitle = titleEl ? titleEl.textContent.trim().slice(0, 60) : '';
+        const companyEl = jobInfoEl.querySelector(
+            '[class*="company-name"], [class*="companyName"]'
+        );
+        company = companyEl ? companyEl.textContent.trim().slice(0, 60) : '';
+    }
+
+    const hasMessages = rawMessages.some((m) => m.text);
+
+    return {
+        ok: true,
+        url,
+        isChatPage: true,
+        messages: rawMessages,
+        jobTitle,
+        company,
+        debug: {
+            msgElCount: msgEls.length,
+            triedSelector: usedSelector,
+            sampleClasses: msgEls.slice(0, 3).map((el) => String(el.className || '').slice(0, 80)),
+        },
+        ...(hasMessages
+            ? {}
+            : {
+                  _warning: '未抓到消息内容，可能聊天 DOM 结构已变化，请到设置页用调试控制台反馈。',
+              }),
+    };
+}
+
+// ============================================================
 //  消息监听
 // ============================================================
 
@@ -1315,6 +1707,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             return false;
         }
 
+        if (message.action === 'fetchChatContext') {
+            // V2.0 沟通助手：抓取聊天页最近对话
+            const result = fetchChatContext();
+            sendResponse(result);
+            return false;
+        }
+
         // 未识别 action
         console.warn('[Boss助手/content] 未识别的 action:', message?.action);
         sendResponse({
@@ -1331,6 +1730,39 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 });
 
 console.log('[Boss助手/content] 已加载，当前页面:', window.location.href);
+
+// ============================================================
+//  V2.0 沟通助手：聊天页新消息 → 扩展图标角标提醒
+//  只观察消息容器（找不到就不启用，避免全页观察的性能开销）
+// ============================================================
+if (isChatPage()) {
+    const badgeObserverSetup = () => {
+        const container = document.querySelector(
+            '[class*="message-list"], [class*="chat-content"], [class*="msg-list"]'
+        );
+        if (!container) return false;
+        let timer = null;
+        new MutationObserver(() => {
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+                try {
+                    chrome.runtime.sendMessage({ action: 'chatActivity' });
+                } catch (e) {
+                    /* SW 冷启动失败可忽略，下次消息会再触发 */
+                }
+            }, 3000);
+        }).observe(container, { childList: true, subtree: true });
+        return true;
+    };
+
+    if (!badgeObserverSetup()) {
+        // 聊天容器可能延迟渲染，稍后重试几次
+        let retries = 0;
+        const timerId = setInterval(() => {
+            if (badgeObserverSetup() || ++retries >= 10) clearInterval(timerId);
+        }, 1000);
+    }
+}
 
 // ============================================================
 //  全局调试函数（用户可手动调用）

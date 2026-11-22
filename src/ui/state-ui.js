@@ -145,8 +145,7 @@ function setState(el, newState, opts = {}) {
 // ============================================================
 function renderStateContent(el, state, opts) {
     // 保留用户原有内容（data-state-content），避免覆盖业务数据
-    const existingContent = el.querySelector('[data-state-content]');
-    if (existingContent) existingContent.remove();
+    el.querySelectorAll('[data-state-content]').forEach((content) => content.remove());
 
     const content = document.createElement('div');
     content.setAttribute('data-state-content', state);

@@ -26,7 +26,15 @@
 
 const STORAGE_KEY = 'promptSystemV1';
 
-const SCOPES = ['match-analysis', 'self-introduction', 'skill-match', 'resume-extraction'];
+const SCOPES = [
+    'match-analysis',
+    'self-introduction',
+    'skill-match',
+    'resume-extraction',
+    'jd-format',
+    'job-extraction',
+    'company-research',
+];
 
 /**
  * 默认提示词模板（首次安装时注入）
@@ -325,6 +333,115 @@ HR 一天收 200+ 条招呼 → 3 秒抓眼球 → 看到「这人就是我要�
         createdAt: 0,
         updatedAt: 0,
     },
+    {
+        id: 'tpl_company_research_default',
+        scope: 'company-research',
+        name: '小红书公司研究（默认 · V1.3 P2-MCP）',
+        description:
+            '基于小红书真实笔记，整理目标公司的面试经验、加班情况、部门氛围、薪资爆料与风险提示',
+        template: `你是一位职场信息分析专家。请基于下面从「小红书」搜索到的关于「{company}」的真实用户笔记，整理出一份结构化公司研究报告。
+
+## 分析原则
+1. **只能基于提供的笔记内容，严禁编造**。如果某方面没有相关信息，明确写「信息不足」。
+2. **区分「高频共识」和「个别观点」**。多人提到的事实标为「高频」；单一来源的标为「个别」。
+3. **不输出任何开场白、总结语、markdown 代码块**。只输出下面规定的区块。
+4. 本次关注关键词：{keyword}
+
+## 笔记原文
+{notes}
+
+## 输出格式（严格按以下 6 个区块顺序，每个区块独占一行标题）
+
+## 面试经验
+- 面试轮次、难度、常见问题、反馈周期
+- 信息不足时写「信息不足」
+
+## 加班情况
+- 加班强度、大小周、工作节奏、假期情况
+- 信息不足时写「信息不足」
+
+## 部门氛围
+- 团队管理风格、同事关系、成长性、沟通方式
+- 信息不足时写「信息不足」
+
+## 薪资爆料
+- 薪资区间、年终奖、福利、涨薪节奏
+- 信息不足时写「信息不足」
+
+## 风险提示
+- 裁员、业务调整、负面体验、稳定性
+- 信息不足时写「信息不足」
+
+## 信息来源
+- [1] 标题（作者）
+- [2] ...`,
+        variables: ['company', 'keyword', 'notes'],
+        isDefault: true,
+        createdAt: 0,
+        updatedAt: 0,
+    },
+    {
+        id: 'tpl_job_extract_default',
+        scope: 'job-extraction',
+        name: '岗位信息提取（默认 · V1.3 P0-3）',
+        description:
+            '从 JD 中提取结构化岗位信息（技能/岗位类别/经验要求/学历要求/薪资区间），用于市场需求热度统计',
+        template: `你是一位严谨的招聘信息解析助手。请从以下岗位描述（JD）中提取结构化信息，**严格按 JSON 格式输出**，不要任何解释、不要 markdown 代码块。
+
+## 岗位信息
+- 岗位名称：{jobTitle}
+- 公司：{company}
+- 城市：{city}
+- 薪资：{salary}
+
+## 岗位描述（JD 原文）
+{jdText}
+
+## 输出铁律
+1. **只输出 JSON 对象本身**——前面不要写"以下是..."、不要写 \`\`\`json 包裹
+2. **所有字段名必须存在**（即使为 null 或空数组）——前端按字段名解析，缺字段会报错
+3. **空值统一用 null**（字符串字段）或 []（数组字段）——不要用 ""、不要用 "未知"、不要用 "未提及"
+4. **不要编造 JD 里没有的信息**——JD 没写学历要求就 null，不要猜"本科"
+
+## 字段定义
+
+| 字段 | 类型 | 说明 | 示例 |
+|------|------|------|------|
+| skills | string[] | 岗位要求的技术/业务技能（5-15 个，去重，按 JD 出现顺序） | ["Java","Spring Cloud","Redis","MySQL"] |
+| category | string 或 null | 岗位类别（从预设 8 类中选最匹配的） | "后端开发" |
+| experience | string 或 null | 经验要求（带单位） | "3-5年" / "5年以上" |
+| education | string 或 null | 学历要求 | "本科" / "硕士" / "不限" |
+| salaryMin | number 或 null | 薪资下限（K，月） | 25 |
+| salaryMax | number 或 null | 薪资上限（K，月） | 40 |
+| salaryMonths | number 或 null | 薪资月数（如 13、14、15） | 14 |
+| keywords | string[] | 岗位关键词（3-5 个，用于聚类） | ["微服务","高并发","金融"] |
+
+## 岗位类别预设（category 字段只能从这 8 个里选）
+- "后端开发"：Java/Go/Python/PHP/C++ 等服务端
+- "前端开发"：Web/小程序/H5/Node
+- "移动开发"：iOS/Android/Flutter/RN
+- "数据/AI"：数据挖掘/算法/机器学习/大数据
+- "测试/运维"：测试/DevOps/SRE/运维
+- "产品/设计"：产品经理/UI/UX
+- "架构/管理"：架构师/技术经理/CTO
+- "其他"：以上都不匹配
+
+## 提取规则
+- **skills**：从"任职要求"/"岗位要求"段提取；只提取**具体技术名词**（如 Java、Redis、K8s），不要提取软技能（如"沟通能力"）；去重；5-15 个为宜
+- **category**：根据岗位名称 + 技能栈判断；从 8 个预设里选最匹配的
+- **experience**：从"X 年经验"/"X-X 年"提取；保留原始范围；没写就 null
+- **education**：从"本科及以上"/"硕士优先"提取；只保留学历级别，不带"及以上"
+- **salaryMin/salaryMax**：从"25-40K"/"25-40K·14薪"提取数字部分（单位 K）；{salary} 字段优先
+- **salaryMonths**：从"·14薪"/"·13薪"提取数字；没有就 null
+- **keywords**：从岗位职责中提取 3-5 个业务/技术关键词，用于聚类分析
+
+## 输出示例（占位，**不要照抄**）
+{"skills":["Java","Spring Cloud","Redis","MySQL","K8s"],"category":"后端开发","experience":"3-5年","education":"本科","salaryMin":25,"salaryMax":40,"salaryMonths":14,"keywords":["微服务","高并发","金融"]}`,
+        variables: ['jobTitle', 'company', 'city', 'salary', 'jdText'],
+        isDefault: true,
+        createdAt: 0,
+        updatedAt: 0,
+    },
 ];
 
 /**
@@ -390,6 +507,9 @@ async function ensureInit() {
                 'self-introduction': 'tpl_intro_default',
                 'skill-match': 'tpl_skill_default',
                 'resume-extraction': 'tpl_extract_default',
+                'jd-format': 'tpl_jd_format_default',
+                'job-extraction': 'tpl_job_extract_default',
+                'company-research': 'tpl_company_research_default',
             },
             abHistory: [],
         };
@@ -410,6 +530,21 @@ async function ensureInit() {
         }
         return tpl;
     });
+
+    // 新增：补齐后续版本加入的默认模板（如 V1.3 P0-3 的 job-extraction）
+    DEFAULT_TEMPLATES.forEach((def) => {
+        const exists = state.templates.find((t) => t.id === def.id);
+        if (!exists) {
+            dirty = true;
+            state.templates.push({
+                ...def,
+                createdAt: now,
+                updatedAt: now,
+            });
+            console.log('[prompt-store] 新增默认模板:', def.id);
+        }
+    });
+
     if (dirty) {
         await saveAll(state);
         console.log('[prompt-store] default 模板已升级到最新版本');
@@ -519,9 +654,13 @@ async function updateTemplate(id, patch) {
     if (patch.template) merged.variables = extractVariables(patch.template);
 
     // 生成版本快照
+    // V1.3.1 修复：版本号取"历史最大版本号 + 1"而不是 length+1。
+    //  此前快照超过 10 条被截断后，length 恒为 10，每次保存都生成 version:11，
+    //  rollbackToVersion 按 version 查找永远命中第一条，旧快照无法回滚。
     state.versions[id] = state.versions[id] || [];
+    const nextVersion = state.versions[id].reduce((max, v) => Math.max(max, v.version || 0), 0) + 1;
     state.versions[id].unshift({
-        version: state.versions[id].length + 1,
+        version: nextVersion,
         template: old.template,
         name: old.name,
         savedAt: old.updatedAt,
